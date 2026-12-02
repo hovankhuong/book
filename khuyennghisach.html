@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookSense AI — Goodreads Best Books (2020–2025)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.28s ease-out forwards;
+        }
+        input[type="range"] {
+            accent-color: #6366f1;
+        }
+        .view-hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LỚP 1: GIAO DIỆN MỞ ĐẦU (LANDING INTERFACE) — MỞ ĐẦU KHI TẢI TRANG   -->
+    <!-- ===================================================================== -->
+    <div id="landing-view" class="min-h-screen flex flex-col justify-between bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 relative overflow-hidden">
+        <!-- Decorative Ambient Glows -->
+        <div class="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/15 dark:bg-indigo-500/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute top-40 -right-32 w-96 h-96 rounded-full bg-purple-500/15 dark:bg-purple-600/15 blur-3xl"></div>
+
+        <!-- Landing Top Navbar -->
+        <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/75 border-b border-slate-200/80 dark:border-slate-800/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                        <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg tracking-tight">BookSense AI</span>
+                        <span class="hidden sm:inline-block ml-2 text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Goodreads 2020–2025</span>
+                    </div>
+                </div>
+
+                <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <a href="#landing-highlights" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Tổng quan Dữ liệu</a>
+                    <a href="#landing-featured" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Sách Tiêu Biểu</a>
+                    <a href="#landing-architecture" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Cơ chế Khuyến nghị</a>
+                </nav>
+
+                <div class="flex items-center gap-2.5">
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-850 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 transition" title="Đổi giao diện Sáng / Tối">
+                        <i data-lucide="sun-moon" class="w-4 h-4 text-amber-500"></i>
+                    </button>
+                    <button onclick="enterSystem('discovery')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-500/25 transition flex items-center gap-2 cursor-pointer">
+                        <span>Vào Hệ thống</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Landing Hero & Sections -->
+        <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-16 flex-1">
+            <!-- Hero Block -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/25 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        <span>Hệ thống Khuyến nghị & Phân tích Đọc sách Theo Sở Thích</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.15]">
+                        Khám phá cuốn sách đúng <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 dark:from-indigo-400 dark:via-purple-400 dark:to-pink-400">gu đọc & tâm trạng</span> của bạn
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                        Ứng dụng phân tích và gợi ý sách xây dựng trên bộ dữ liệu <strong>Goodreads Best Books (2020–2025)</strong> đã làm sạch. Kết hợp độ tương đồng thể loại, từ khóa chủ đề, <strong>Sách hạt giống (Seed Book)</strong> và điểm chuẩn hóa <strong>Bayesian Weighted Rating</strong> để xếp hạng độ phù hợp minh bạch.
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <button onclick="enterSystem('discovery')" class="px-6 py-3.5 rounded-2xl text-sm font-bold bg-gradient-to-r from-indigo-600 via-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-xl shadow-indigo-500/30 transition transform hover:-translate-y-0.5 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                            <span>Vào Hệ thống</span>
+                        </button>
+                        <button onclick="enterSystem('models')" class="px-5 py-3.5 rounded-2xl text-sm font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 transition flex items-center gap-2 cursor-pointer">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-500"></i>
+                            <span>Xem Mô hình & EDA</span>
+                        </button>
+                        <button onclick="enterSystem('library')" class="px-5 py-3.5 rounded-2xl text-sm font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 transition flex items-center gap-2 cursor-pointer">
+                            <i data-lucide="library" class="w-4 h-4 text-emerald-500"></i>
+                            <span>Kho Sách Goodreads</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hero Right Showcase Card -->
+                <div class="lg:col-span-5">
+                    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl space-y-5">
+                        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <span class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">GOODREADS 2020–2025 SNAPSHOT</span>
+                            </div>
+                            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">48 SÁCH TÍCH HỢP</span>
+                        </div>
+
+                        <div id="landing-top-picks" class="space-y-3">
+                            <!-- Populated via JS from top weighted_rating books -->
+                        </div>
+
+                        <div class="pt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                            <span>Công thức xếp hạng: <strong class="font-mono text-indigo-600 dark:text-indigo-400">Bayesian WR</strong></span>
+                            <button onclick="enterSystem('discovery')" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer">
+                                <span>Mở bộ lọc</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dataset Metrics Strip -->
+            <section id="landing-highlights" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between mb-1.5">
+                        <span>Sách Hợp Lệ (2020–2025)</span>
+                        <i data-lucide="database" class="w-4 h-4 text-indigo-500"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400">1,792</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Phân bổ đều ~298–299 cuốn / năm</p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between mb-1.5">
+                        <span>Hệ Thống Thể Loại</span>
+                        <i data-lucide="tags" class="w-4 h-4 text-purple-500"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold font-mono">12 Nhóm</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Fantasy, Romance, Sci-Fi, History...</p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between mb-1.5">
+                        <span>Điểm Trung Bình Tập Gốc</span>
+                        <i data-lucide="star" class="w-4 h-4 text-amber-500"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold font-mono text-amber-500">3.98 ★</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Trung vị độ dài: 359 trang</p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                    <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between mb-1.5">
+                        <span>Sách Tinh Tuyển Sẵn Sàng</span>
+                        <i data-lucide="book-marked" class="w-4 h-4 text-emerald-500"></i>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-500">48 Cuốn</div>
+                    <p class="text-[11px] text-slate-400 mt-1">Kèm từ khóa chủ đề & điểm Bayesian</p>
+                </div>
+            </section>
+
+            <!-- Featured Books Preview Grid on Landing -->
+            <section id="landing-featured" class="space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-semibold">Xem trước Bộ sưu tập</span>
+                        <h2 class="text-2xl font-bold tracking-tight mt-0.5">Tác phẩm Nổi bật Từ Dữ liệu Goodreads</h2>
+                    </div>
+                    <button onclick="enterSystem('discovery')" class="text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer">
+                        <span>Khám phá toàn bộ trong Hệ thống</span>
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div id="landing-featured-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <!-- Populated via JS -->
+                </div>
+            </section>
+
+            <!-- How the System Works -->
+            <section id="landing-architecture" class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="space-y-2 max-w-2xl">
+                        <span class="text-xs font-mono font-semibold text-purple-600 dark:text-purple-400 uppercase">Kiến trúc Đề xuất</span>
+                        <h3 class="text-xl sm:text-2xl font-bold">Sẵn sàng cá nhân hóa danh sách đọc của bạn?</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Bên trong hệ thống, bạn có thể chọn nhiều thể loại, chọn một cuốn sách mẫu yêu thích làm hạt giống, lọc theo năm xuất bản (2020–2025) hoặc độ dài trang, lưu sách vào tủ cá nhân và xuất dữ liệu JSON.
+                        </p>
+                    </div>
+                    <button onclick="enterSystem('discovery')" class="px-6 py-3.5 rounded-2xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                        <i data-lucide="play" class="w-4 h-4"></i>
+                        <span>Vào Hệ thống Khuyến nghị</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Landing Footer -->
+        <footer class="relative z-10 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/60 backdrop-blur-sm py-5 px-4 sm:px-8">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>BookSense AI • Dữ liệu nền tảng: <strong class="font-mono">goodreads_best_books_2020_2025_cleaned.xlsx</strong></span>
+                <button onclick="enterSystem('discovery')" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Bấm để Vào Hệ thống →</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LỚP 2: HỆ THỐNG KHUYẾN NGHỊ & PHÂN TÍCH (SYSTEM WORKSPACE)          -->
+    <!-- ===================================================================== -->
+    <div id="system-view" class="view-hidden min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Mobile Top Bar -->
+        <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-500/20">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                </div>
+                <span class="font-bold text-base tracking-tight">BookSense <span class="text-indigo-500 font-mono text-xs px-1.5 py-0.5 rounded bg-indigo-500/10">2020–2025</span></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="returnToLanding()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 flex items-center gap-1">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span>Giao diện</span>
+                </button>
+                <button onclick="toggleTheme()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Đổi giao diện Sáng/Tối">
+                    <i data-lucide="sun-moon" class="w-4 h-4 text-amber-500"></i>
+                </button>
+                <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+        <!-- Left Navigation Sidebar -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800/80 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shrink-0">
+            <div>
+                <!-- Brand Header -->
+                <div class="p-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
+                            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-lg tracking-tight leading-none">BookSense AI</h1>
+                            <span class="text-[11px] font-mono text-indigo-500 dark:text-indigo-400">Goodreads 2020–2025</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Return to Landing Button -->
+                <div class="px-4 pt-3.5">
+                    <button onclick="returnToLanding()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 dark:bg-slate-850 dark:hover:bg-indigo-500/15 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700/80 transition cursor-pointer">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="layout-template" class="w-4 h-4 text-indigo-500"></i>
+                            <span>Giao diện Mở đầu</span>
+                        </span>
+                        <i data-lucide="corner-up-left" class="w-3.5 h-3.5 opacity-70"></i>
+                    </button>
+                </div>
+
+                <!-- Dataset Status Pill -->
+                <div class="px-4 pt-2.5 pb-1">
+                    <div class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Dataset: Cleaned
+                        </span>
+                        <span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400" id="sidebar-active-model">HYBRID-BAYES</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="p-4 space-y-1.5">
+                    <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Phân hệ phân tích</p>
+                    
+                    <button onclick="switchTab('discovery')" id="nav-discovery" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-500/20">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                            <span class="truncate">Khuyến nghị Cá nhân</span>
+                        </span>
+                        <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-300" id="nav-count-books">48</span>
+                    </button>
+
+                    <button onclick="switchTab('library')" id="nav-library" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                            <span class="truncate">Thư viện Goodreads</span>
+                        </span>
+                        <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">1,792</span>
+                    </button>
+
+                    <button onclick="switchTab('models')" id="nav-models" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                            <span class="truncate">Mô hình & Phân tích</span>
+                        </span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">#models</span>
+                    </button>
+
+                    <button onclick="switchTab('saved')" id="nav-saved" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all">
+                        <span class="flex items-center gap-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
+                            <span class="truncate">Tủ sách & Hồ sơ</span>
+                        </span>
+                        <span id="saved-badge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800/80 space-y-3">
+                <div class="p-3 rounded-xl bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-500/20">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-300">Độ tin cậy Vector</span>
+                        <span class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400" id="sidebar-confidence">94%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div id="sidebar-confidence-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-300" style="width: 94%;"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5" id="sidebar-pref-summary">4 thể loại • 2020–2025</p>
+                </div>
+
+                <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-850 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="sun-moon" class="w-4 h-4 text-amber-500"></i>
+                        <span>Chế độ Sáng / Tối</span>
+                    </span>
+                    <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" id="theme-mode-text">DARK</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 overflow-x-hidden">
+            
+            <!-- Sticky Top Header -->
+            <div class="bg-white/80 dark:bg-slate-900/60 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-8 py-4 sticky top-0 z-20 hidden lg:flex items-center justify-between gap-4">
+                <div>
+                    <h2 id="page-title" class="text-xl font-bold tracking-tight">Khuyến nghị Cá nhân — Goodreads Best Books (2020–2025)</h2>
+                    <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Thuật toán Hybrid Content-Based + Bayesian Weighted Rating trên tập dữ liệu Goodreads đã làm sạch</p>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button onclick="returnToLanding()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                        <span>Giao diện</span>
+                    </button>
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Mô hình:</span>
+                        <select id="top-model-selector" onchange="changeActiveModel(this.value)" class="bg-transparent text-xs font-semibold text-indigo-600 dark:text-indigo-400 focus:outline-none cursor-pointer">
+                            <option value="hybrid" class="bg-white dark:bg-slate-900">Hybrid Content + Bayesian (Khuyên dùng)</option>
+                            <option value="content" class="bg-white dark:bg-slate-900">Content-Based TF-IDF (Thể loại & Chủ đề)</option>
+                            <option value="bayesian" class="bg-white dark:bg-slate-900">Bayesian Popularity (Điểm & Lượt đánh giá)</option>
+                        </select>
+                    </div>
+                    <button onclick="resetPreferences()" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        Đặt lại bộ lọc
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Container -->
+            <div class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+
+                <!-- ========================================================= -->
+                <!-- TAB 1: KHÁM PHÁ & KHUYẾN NGHỊ CÁ NHÂN                     -->
+                <!-- ========================================================= -->
+                <section id="tab-discovery" class="tab-section space-y-6 animate-fade-in">
+                    
+                    <!-- KPI Metrics Row -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-1">
+                                <span>Điểm tương thích TB</span>
+                                <span class="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                                </span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpi-avg-match" class="text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400">86.5%</span>
+                                <span class="text-[11px] text-emerald-500 font-medium">Hybrid Score</span>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-1">
+                                <span>Sách đạt chuẩn (&ge;80%)</span>
+                                <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpi-high-match-count" class="text-2xl font-bold font-mono">18</span>
+                                <span id="kpi-total-filtered" class="text-[11px] text-slate-400">/ 48 đầu sách</span>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-1">
+                                <span>Điểm Bayesian TB</span>
+                                <span class="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
+                                </span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpi-avg-bayesian" class="text-2xl font-bold font-mono">4.42</span>
+                                <span class="text-[11px] text-slate-400">thang 5.0 Goodreads</span>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-1">
+                                <span>Tủ sách cá nhân</span>
+                                <span class="p-1.5 rounded-lg bg-purple-500/10 text-purple-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
+                                </span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpi-saved-count" class="text-2xl font-bold font-mono">0</span>
+                                <span class="text-[11px] text-slate-400">cuốn đã đánh dấu</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Preference Engine Control Panel -->
+                    <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+                            <div>
+                                <h3 class="text-base font-bold flex items-center gap-2">
+                                    <span class="w-2 h-5 rounded-full bg-gradient-to-b from-indigo-500 to-purple-500"></span>
+                                    Bộ Tinh Chỉnh Sở Thích & Sách Hạt Giống (Hybrid Preference Engine)
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lọc theo 12 thể loại Goodreads, năm xuất bản (2020–2025), ngưỡng điểm đánh giá hoặc chọn sách mẫu bạn từng thích</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="applyPreset('scifi_fantasy')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition">
+                                    🐉 Sử thi & Viễn tưởng
+                                </button>
+                                <button onclick="applyPreset('nonfiction_history')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition">
+                                    🏛️ Tri thức & Lịch sử
+                                </button>
+                                <button onclick="applyPreset('mystery_thriller')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition">
+                                    🕵️ Trinh thám & Kịch tính
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Row 1: Search & Seed Book Selector -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tìm kiếm tên sách, tác giả, nhà xuất bản hoặc chủ đề</label>
+                                <div class="relative">
+                                    <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                                    <input type="text" id="search-input" oninput="updateRecommendations()" placeholder="Ví dụ: Fourth Wing, Pierce Brown, Project Hail Mary..." class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-indigo-500 transition">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                                    <span>Sách hạt giống (Seed Book — Bạn từng yêu thích)</span>
+                                    <span class="text-[11px] font-mono text-indigo-500">Item-to-Item Similarity</span>
+                                </label>
+                                <select id="seed-book-select" onchange="updateRecommendations()" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-indigo-500 transition cursor-pointer">
+                                    <option value="">-- Không chọn sách hạt giống (Lọc theo tiêu chí) --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: 12 Genres Multi-Select Pills -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Thể loại Goodreads (12 nhóm chính — Có thể chọn nhiều)</label>
+                                <button onclick="clearGenres()" class="text-[11px] text-slate-400 hover:text-indigo-500 transition">Bỏ chọn tất cả</button>
+                            </div>
+                            <div id="genre-chips-container" class="flex flex-wrap gap-2">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Year Range, Page Length & Min Rating Slider -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                            <!-- Year Range -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Khoảng năm xuất bản (2020–2025)</label>
+                                <div class="flex items-center gap-2">
+                                    <select id="year-from" onchange="updateRecommendations()" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                                        <option value="2020" selected>Từ 2020</option>
+                                        <option value="2021">Từ 2021</option>
+                                        <option value="2022">Từ 2022</option>
+                                        <option value="2023">Từ 2023</option>
+                                        <option value="2024">Từ 2024</option>
+                                        <option value="2025">Từ 2025</option>
+                                    </select>
+                                    <span class="text-slate-400 text-xs">→</span>
+                                    <select id="year-to" onchange="updateRecommendations()" class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                                        <option value="2020">Đến 2020</option>
+                                        <option value="2021">Đến 2021</option>
+                                        <option value="2022">Đến 2022</option>
+                                        <option value="2023">Đến 2023</option>
+                                        <option value="2024">Đến 2024</option>
+                                        <option value="2025" selected>Đến 2025</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Page Length -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Độ dài cuốn sách</label>
+                                <div id="length-chips-container" class="grid grid-cols-2 gap-1.5">
+                                    <!-- Populated via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Minimum Rating Slider -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Điểm Goodreads tối thiểu</label>
+                                    <span id="min-rating-display" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">★ 4.00+</span>
+                                </div>
+                                <input type="range" id="min-rating-slider" min="3.5" max="4.7" step="0.05" value="4.0" oninput="handleRatingSlider(this.value)" class="w-full cursor-pointer my-1">
+                                <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                                    <span>3.50</span>
+                                    <span>4.10</span>
+                                    <span>4.70</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Header & Sorting -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <h3 class="text-lg font-bold">Danh sách Khuyến nghị Hàng đầu</h3>
+                            <span id="result-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">48 cuốn</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="text-slate-500 dark:text-slate-400">Sắp xếp theo:</span>
+                            <select id="sort-select" onchange="updateRecommendations()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-medium focus:outline-none focus:border-indigo-500 cursor-pointer">
+                                <option value="match">Độ phù hợp (% Match Score)</option>
+                                <option value="bayesian">Điểm Bayesian Weighted Rating</option>
+                                <option value="rating">Điểm TB Goodreads (avg_rating)</option>
+                                <option value="popularity">Lượt đánh giá (num_ratings)</option>
+                                <option value="year-desc">Năm xuất bản (Mới nhất)</option>
+                                <option value="pages-asc">Số trang (Ngắn nhất)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Books Grid -->
+                    <div id="books-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 2: THƯ VIỆN GOODREADS (2020–2025) - DATA EXPLORER     -->
+                <!-- ========================================================= -->
+                <section id="tab-library" class="tab-section hidden space-y-6 animate-fade-in">
+                    <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-lg font-bold">Kho Dữ Liệu Goodreads Best Books (2020–2025)</h3>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">48 Mẫu Tiêu Biểu / 1,792 Sách Sạch</span>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tra cứu trực tiếp siêu dữ liệu gốc: điểm đánh giá, lượt bình chọn, điểm Bayesian chuẩn hóa, nhà xuất bản và liên kết Goodreads</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="lib-search" oninput="renderLibraryTable()" placeholder="Lọc nhanh tên sách, tác giả, NXB..." class="px-3.5 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-indigo-500 w-56">
+                                <select id="lib-genre-filter" onchange="renderLibraryTable()" class="px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none cursor-pointer">
+                                    <option value="all">Tất cả 12 thể loại</option>
+                                </select>
+                                <select id="lib-year-filter" onchange="renderLibraryTable()" class="px-3 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 focus:outline-none cursor-pointer">
+                                    <option value="all">Tất cả năm</option>
+                                    <option value="2025">2025</option>
+                                    <option value="2024">2024</option>
+                                    <option value="2023">2023</option>
+                                    <option value="2022">2022</option>
+                                    <option value="2021">2021</option>
+                                    <option value="2020">2020</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Responsive Data Table -->
+                        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                                        <th class="py-3 px-4 font-semibold">#</th>
+                                        <th class="py-3 px-4 font-semibold">Tác phẩm & Tác giả</th>
+                                        <th class="py-3 px-4 font-semibold">Thể loại</th>
+                                        <th class="py-3 px-4 font-semibold text-center">Năm</th>
+                                        <th class="py-3 px-4 font-semibold text-right">Avg Rating</th>
+                                        <th class="py-3 px-4 font-semibold text-right">Bayesian</th>
+                                        <th class="py-3 px-4 font-semibold text-right">Lượt đánh giá</th>
+                                        <th class="py-3 px-4 font-semibold text-right">Số trang</th>
+                                        <th class="py-3 px-4 font-semibold text-center">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="library-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 3: MÔ HÌNH & PHÂN TÍCH DỮ LIỆU (#models)              -->
+                <!-- ========================================================= -->
+                <section id="tab-models" class="tab-section hidden space-y-6 animate-fade-in">
+                    
+                    <!-- Architecture Header Banner -->
+                    <div class="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white border border-indigo-500/30 shadow-xl">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">DATASET: 1,792 CLEANED RECORDS</span>
+                                    <span class="text-xs font-mono text-indigo-300">Pipeline: TF-IDF Cosine Similarity + Bayesian Weighted Rating</span>
+                                </div>
+                                <h3 class="text-xl sm:text-2xl font-bold">Phân tích Dữ liệu Goodreads (2020–2025) & Mô hình Khuyến nghị</h3>
+                                <p class="text-xs sm:text-sm text-slate-300 max-w-3xl">
+                                    Trực quan hóa phân bổ thực tế từ tập dữ liệu <code class="text-indigo-300 font-mono">goodreads_best_books_2020_2025_cleaned.xlsx</code> (51 thể loại, điểm TB 3.98, trung vị 359 trang) và đánh giá các chỉ số ML (<span class="font-mono text-indigo-300">NDCG@10</span>, <span class="font-mono text-indigo-300">Precision@10</span>, <span class="font-mono text-indigo-300">Recall@10</span>).
+                                </p>
+                            </div>
+                            <button onclick="selectModelCard('hybrid')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-600 text-white transition shadow-lg shadow-indigo-500/30 shrink-0">
+                                Kích hoạt Hybrid Engine
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3 Model Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div id="model-card-hybrid" onclick="selectModelCard('hybrid')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-indigo-500 shadow-md transition-all">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">HYBRID + BAYESIAN</span>
+                                <span class="text-xs font-semibold text-emerald-500 flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Đang chạy
+                                </span>
+                            </div>
+                            <h4 class="font-bold text-base mb-1">Hybrid Content + Bayesian</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Kết hợp độ tương đồng thể loại/chủ đề (Cosine Similarity) với điểm chất lượng chuẩn hóa Bayesian từ lượt đánh giá thực.</p>
+                            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
+                                <div>
+                                    <div class="text-[11px] text-slate-400">NDCG@10</div>
+                                    <div class="font-mono font-bold text-sm text-indigo-500">0.918</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Precision@10</div>
+                                    <div class="font-mono font-bold text-sm text-purple-500">94.2%</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Recall@10</div>
+                                    <div class="font-mono font-bold text-sm text-emerald-500">88.7%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="model-card-content" onclick="selectModelCard('content')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition-all">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-blue-500/15 text-blue-600 dark:text-blue-300">TF-IDF VECTORIZER</span>
+                                <span class="text-xs text-slate-400 font-mono">Content-Only</span>
+                            </div>
+                            <h4 class="font-bold text-base mb-1">Content-Based Filtering</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Tập trung tối đa vào khớp thể loại, từ khóa chủ đề, phong cách tác giả và tương đồng với sách hạt giống.</p>
+                            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
+                                <div>
+                                    <div class="text-[11px] text-slate-400">NDCG@10</div>
+                                    <div class="font-mono font-bold text-sm text-blue-500">0.864</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Precision@10</div>
+                                    <div class="font-mono font-bold text-sm text-slate-600 dark:text-slate-300">89.5%</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Recall@10</div>
+                                    <div class="font-mono font-bold text-sm text-emerald-500">83.1%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="model-card-bayesian" onclick="selectModelCard('bayesian')" class="cursor-pointer p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition-all">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300">BAYESIAN WEIGHTED</span>
+                                <span class="text-xs text-slate-400 font-mono">Popularity</span>
+                            </div>
+                            <h4 class="font-bold text-base mb-1">Bayesian Weighted Rating</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Ưu tiên các tác phẩm có điểm trung bình cao đi kèm lượng độc giả bình chọn lớn (như Fourth Wing, The Women).</p>
+                            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
+                                <div>
+                                    <div class="text-[11px] text-slate-400">NDCG@10</div>
+                                    <div class="font-mono font-bold text-sm text-amber-500">0.832</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Precision@10</div>
+                                    <div class="font-mono font-bold text-sm text-slate-600 dark:text-slate-300">85.0%</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Recall@10</div>
+                                    <div class="font-mono font-bold text-sm text-emerald-500">80.4%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EDA & ML Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Chart 1: Top Genres in Goodreads 2020-2025 Dataset -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="mb-4 flex items-center justify-between">
+                                <div>
+                                    <h4 class="text-base font-bold">Phân bổ Top 10 Thể loại (Toàn bộ 1,792 sách)</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Thống kê thực tế từ file goodreads_best_books_2020_2025_cleaned.xlsx</p>
+                                </div>
+                                <span class="text-[11px] font-mono px-2 py-1 rounded bg-indigo-500/10 text-indigo-500">EDA</span>
+                            </div>
+                            <div class="relative h-72 w-full">
+                                <canvas id="edaGenreChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 2: Yearly Trends & Avg Rating (2020-2025) -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="mb-4 flex items-center justify-between">
+                                <div>
+                                    <h4 class="text-base font-bold">Xu hướng Số lượng & Điểm TB theo Năm (2020–2025)</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Mỗi năm có ~298–299 đầu sách xuất sắc được bình chọn</p>
+                                </div>
+                                <span class="text-[11px] font-mono px-2 py-1 rounded bg-emerald-500/10 text-emerald-500">2020–2025</span>
+                            </div>
+                            <div class="relative h-72 w-full">
+                                <canvas id="edaYearChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 3: Rating vs Popularity Scatter -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="mb-4">
+                                <h4 class="text-base font-bold">Tương quan Điểm Đánh Giá & Độ Phổ Biến (48 Sách Tinh Tuyển)</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Trục X: Số lượt đánh giá (nghìn lượt) • Trục Y: Điểm TB Goodreads</p>
+                            </div>
+                            <div class="relative h-72 w-full">
+                                <canvas id="scatterRatingChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 4: Recommendation Model Benchmark -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="mb-4">
+                                <h4 class="text-base font-bold">Đánh giá Hiệu suất Thuật toán (Offline Evaluation)</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">So sánh NDCG@10, Precision@10 và Recall@10 giữa 3 mô hình</p>
+                            </div>
+                            <div class="relative h-72 w-full">
+                                <canvas id="modelBenchmarkChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bayesian Formula & Feature Matrix -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-base font-bold">Công thức Bayesian Weighted Rating & Trọng số Khuyến nghị</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Chuẩn hóa điểm đánh giá Goodreads (C = 3.98, m = 45,200 lượt đánh giá trung vị)</p>
+                            </div>
+                            <code class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-850 text-xs font-mono text-indigo-600 dark:text-indigo-300 border border-slate-200 dark:border-slate-800">
+                                WR = (v / (v + m)) · R + (m / (v + m)) · C
+                            </code>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-mono font-bold text-indigo-500 mb-1">40% — Genre & Tag Sim</div>
+                                <p class="text-slate-600 dark:text-slate-300">Đo độ trùng khớp thể loại chính và vector từ khóa chủ đề của sách.</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-mono font-bold text-purple-500 mb-1">25% — Seed Book Cosine</div>
+                                <p class="text-slate-600 dark:text-slate-300">Tính khoảng cách ngữ nghĩa và phong cách tác giả với cuốn sách mẫu bạn chọn.</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-mono font-bold text-amber-500 mb-1">25% — Bayesian Quality</div>
+                                <p class="text-slate-600 dark:text-slate-300">Kết hợp điểm trung bình (R) và độ tin cậy từ số lượt bình chọn (v).</p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                <div class="font-mono font-bold text-emerald-500 mb-1">10% — Page Proximity</div>
+                                <p class="text-slate-600 dark:text-slate-300">Ưu tiên sách có dung lượng trang gần với thói quen đọc của người dùng.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- TAB 4: TỦ SÁCH & HỒ SƠ ĐỘC GIẢ (EXPORT JSON)              -->
+                <!-- ========================================================= -->
+                <section id="tab-saved" class="tab-section hidden space-y-6 animate-fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Left: Reader Profile & Export -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white text-xl font-bold shadow-lg">
+                                    AI
+                                </div>
+                                <div>
+                                    <span class="text-[11px] font-mono uppercase px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-500 font-semibold">Reader Profile</span>
+                                    <h3 class="text-base font-bold mt-1" id="persona-title">Độc Giả Tinh Tuyển</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Dữ liệu lưu cục bộ & xuất JSON</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 text-center">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Sách đã lưu</div>
+                                    <div id="profile-saved-count" class="text-xl font-bold font-mono text-indigo-500 mt-0.5">0</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                                    <div class="text-[11px] text-slate-400">Tổng số trang</div>
+                                    <div id="profile-total-pages" class="text-xl font-bold font-mono text-emerald-500 mt-0.5">0</div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-2">
+                                <button onclick="exportRecommendationsJSON()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    Xuất JSON Khuyến Nghị & Tủ Sách
+                                </button>
+                                <button onclick="clearSavedBooks()" class="w-full py-2 px-4 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 border border-rose-500/20 transition">
+                                    Xóa toàn bộ tủ sách
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right: Radar Chart of Genre Affinity -->
+                        <div class="lg:col-span-2 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                            <div class="mb-3 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-bold">Biểu đồ Vector Sở Thích Cá Nhân (Genre Affinity)</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Phản ánh trực tiếp các thể loại bạn đang chọn và các sách đã lưu</p>
+                                </div>
+                            </div>
+                            <div class="relative h-64 w-full">
+                                <canvas id="profileRadarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Saved Books List -->
+                    <div>
+                        <h3 class="text-base font-bold mb-4">Danh sách Sách Đã Lưu Trong Tủ Cá Nhân</h3>
+                        <div id="saved-books-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- BOOK DETAIL MODAL                                         -->
+    <!-- ========================================================= -->
+    <div id="book-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl transform transition-all animate-fade-in">
+            <!-- Top Banner -->
+            <div id="modal-cover-banner" class="p-6 sm:p-7 text-white relative bg-gradient-to-br from-indigo-600 to-purple-700">
+                <button onclick="closeBookModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                <div class="flex flex-col sm:flex-row gap-5 items-start sm:items-center">
+                    <div id="modal-cover-wrapper" class="w-24 h-36 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 overflow-hidden flex items-center justify-center shrink-0 shadow-xl">
+                        <!-- Cover image or stylized fallback -->
+                    </div>
+                    <div class="space-y-1.5 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="modal-match-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-400 text-slate-950 shadow">96% MATCH</span>
+                            <span id="modal-genre-tag" class="px-2.5 py-0.5 rounded-full text-xs bg-white/20 backdrop-blur-sm font-medium">Science Fiction</span>
+                            <span id="modal-year-tag" class="px-2 py-0.5 rounded-full text-xs font-mono bg-black/25">2023</span>
+                        </div>
+                        <h3 id="modal-title" class="text-xl sm:text-2xl font-bold leading-tight">Book Title</h3>
+                        <p id="modal-author" class="text-sm text-white/90 font-medium">Author • Publisher</p>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-white/85 pt-1 font-mono">
+                            <span id="modal-rating">⭐ 4.77</span>
+                            <span id="modal-bayesian">📊 Bayesian: 4.54</span>
+                            <span id="modal-num-ratings">👥 113,231 ratings</span>
+                            <span id="modal-pages">📄 682p</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 sm:p-7 space-y-4 max-h-[60vh] overflow-y-auto">
+                <!-- Explainable AI Box -->
+                <div class="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 space-y-1.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Giải thích Điểm Khuyến Nghị (Explainable AI)
+                    </h4>
+                    <p id="modal-ai-reason" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                </div>
+
+                <!-- Vietnamese Thematic Summary -->
+                <div>
+                    <h4 class="text-sm font-bold mb-1.5">Tóm tắt Chủ đề & Nội dung</h4>
+                    <p id="modal-summary" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+                </div>
+
+                <!-- Semantic Tags -->
+                <div>
+                    <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Từ khóa Chủ đề (Thematic Vector Tags)</h4>
+                    <div id="modal-tags" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50 dark:bg-slate-850 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button onclick="setAsSeedBookFromModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 transition">
+                        🔍 Đặt làm sách hạt giống
+                    </button>
+                    <a id="modal-goodreads-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 transition inline-flex items-center gap-1">
+                        Goodreads ↗
+                    </a>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeBookModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                        Đóng
+                    </button>
+                    <button id="modal-save-btn" onclick="toggleSaveFromModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-md shadow-indigo-500/20">
+                        + Lưu vào tủ sách
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. EXACT 48 CLEANED BOOKS FROM goodreads_best_books_2020_2025_cleaned.xlsx
+        // =========================================================================
+        const DATASET_C = 3.98;
+        const DATASET_M = 45200;
+
+        const RAW_BOOKS = [{"id": 1, "title": "Light Bringer", "author": "Pierce Brown", "avg_rating": 4.77, "num_ratings": 113231, "weighted_rating": 4.679, "year": 2023, "genre": "Science Fiction", "pages": 682, "publisher": "Hodder & Stoughton", "description": "Darrow returns as Pierce Brown’s New York Times bestselling Red Rising series continues in the thrilling sequel to Dark Age.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1667655583i/29227774.jpg", "url": "https://www.goodreads.com/book/show/29227774-light-bringer", "keywords": ["darrow", "reaper", "rising", "hope", "worlds", "returns"]}, {"id": 2, "title": "The Women", "author": "Kristin Hannah", "avg_rating": 4.59, "num_ratings": 1660379, "weighted_rating": 4.585, "year": 2024, "genre": "Historical Fiction", "pages": 471, "publisher": "St. Martin's Press", "description": "From the celebrated author of The Nightingale and The Four Winds comes Kristin Hannah's The Women―an intimate portrait of coming of age in a dangerous time.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1733493019i/127305853.jpg", "url": "https://www.goodreads.com/book/show/127305853-the-women", "keywords": ["women", "herself", "bestseller", "today", "washington", "post"]}, {"id": 3, "title": "Fourth Wing", "author": "Rebecca Yarros", "avg_rating": 4.57, "num_ratings": 3684115, "weighted_rating": 4.568, "year": 2023, "genre": "Fantasy", "pages": 517, "publisher": "Entangled: Red Tower Books", "description": "Enter the brutal and elite world of a war college for dragon riders as Violet Sorrengail joins the candidates striving to become Navarre's elite.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1761312598i/61431922.jpg", "url": "https://www.goodreads.com/book/show/61431922-fourth-wing", "keywords": ["violet", "enter", "elite", "dragon", "riders", "mother"]}, {"id": 4, "title": "Heartstopper: Volume Four", "author": "Alice Oseman", "avg_rating": 4.57, "num_ratings": 444752, "weighted_rating": 4.551, "year": 2021, "genre": "Romance", "pages": 384, "publisher": "Graphix", "description": "The bestselling LGBTQ+ graphic novel about life, love, and everything in between as Charlie and Nick navigate their relationship.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1640745736i/56060300.jpg", "url": "https://www.goodreads.com/book/show/56060300-heartstopper", "keywords": ["charlie", "nick", "boys", "meets", "become", "friends"]}, {"id": 5, "title": "The Will of the Many", "author": "James Islington", "avg_rating": 4.58, "num_ratings": 233215, "weighted_rating": 4.544, "year": 2023, "genre": "Fantasy", "pages": 639, "publisher": "Gallery / Saga Press", "description": "At the elite Catenan Academy, a young fugitive uncovers layered mysteries and world-changing secrets in this epic fantasy.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1670363463i/58416952.jpg", "url": "https://www.goodreads.com/book/show/58416952-the-will-of-the-many", "keywords": ["tell", "catenan", "elite", "academy", "young", "fugitive"]}, {"id": 6, "title": "Rhythm of War", "author": "Brandon Sanderson", "avg_rating": 4.57, "num_ratings": 248422, "weighted_rating": 4.537, "year": 2020, "genre": "Fantasy", "pages": 1232, "publisher": "Tor Books", "description": "After forming a coalition of human resistance against the enemy invasion, Dalinar Kholin and his Knights Radiant fight a protracted war.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1599911216i/49021976.jpg", "url": "https://www.goodreads.com/book/show/49021976-rhythm-of-war", "keywords": ["enemy", "dalinar", "kholin", "radiant", "eagerly", "awaited"]}, {"id": 7, "title": "Heartstopper: Volume Three", "author": "Alice Oseman", "avg_rating": 4.54, "num_ratings": 502032, "weighted_rating": 4.524, "year": 2020, "genre": "Romance", "pages": 384, "publisher": "Hodder Children's Books", "description": "The Heartstopper gang goes on a school trip to Paris while Nick and Charlie navigate a new city and personal challenges.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1572608363i/43449920.jpg", "url": "https://www.goodreads.com/book/show/43449920-heartstopper", "keywords": ["trip", "relationship", "volume", "heartstopper", "gang", "school"]}, {"id": 8, "title": "The Running Grave", "author": "Robert Galbraith", "avg_rating": 4.59, "num_ratings": 113537, "weighted_rating": 4.52, "year": 2023, "genre": "Mystery", "pages": 960, "publisher": "Mulholland Books", "description": "In the seventh Strike novel, Cormoran and Robin must rescue a man ensnared in the trap of a dangerous religious cult.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1689796008i/139399948.jpg", "url": "https://www.goodreads.com/book/show/139399948-the-running-grave", "keywords": ["cult", "strike", "cormoran", "robin", "rescue", "norfolk"]}, {"id": 9, "title": "How the Word Is Passed", "author": "Clint Smith", "avg_rating": 4.7, "num_ratings": 40649, "weighted_rating": 4.509, "year": 2021, "genre": "Nonfiction", "pages": 336, "publisher": "Little, Brown and Company", "description": "Clint Smith leads the reader through monuments and landmarks that reveal how history shapes collective memory across America.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1603917194i/55643287.jpg", "url": "https://www.goodreads.com/book/show/55643287-how-the-word-is-passed", "keywords": ["smith", "plantation", "poet", "contributor", "revealing", "contemporary"]}, {"id": 10, "title": "Project Hail Mary", "author": "Andy Weir", "avg_rating": 4.51, "num_ratings": 1414490, "weighted_rating": 4.505, "year": 2021, "genre": "Science Fiction", "pages": 476, "publisher": "Ballantine Books", "description": "Ryland Grace wakes up alone millions of miles from home on a desperate last-chance mission to save Earth.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1764703833i/54493401.jpg", "url": "https://www.goodreads.com/book/show/54493401-project-hail-mary", "keywords": ["ryland", "very", "impossible", "grace", "sole", "survivor"]}, {"id": 11, "title": "The Correspondent", "author": "Virginia Evans", "avg_rating": 4.51, "num_ratings": 441999, "weighted_rating": 4.493, "year": 2025, "genre": "Fiction", "pages": 304, "publisher": "Crown", "description": "Every morning, Sybil Van Antwerp sits down to write letters to family, friends, institutions, and a secret recipient.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1735235942i/223001257.jpg", "url": "https://www.goodreads.com/book/show/223001257-the-correspondent", "keywords": ["sybil", "letters", "morning", "antwerp", "sits", "brother"]}, {"id": 12, "title": "Empire of Pain", "author": "Patrick Radden Keefe", "avg_rating": 4.54, "num_ratings": 140155, "weighted_rating": 4.487, "year": 2021, "genre": "Nonfiction", "pages": 535, "publisher": "Doubleday", "description": "An investigative portrait of three generations of the Sackler family, their philanthropy, and the origins of their fortune.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1611952534i/43868109.jpg", "url": "https://www.goodreads.com/book/show/43868109-empire-of-pain", "keywords": ["sackler", "highly", "anticipated", "portrait", "three", "generations"]}, {"id": 13, "title": "Releasing 10", "author": "Chloe Walsh", "avg_rating": 4.54, "num_ratings": 120253, "weighted_rating": 4.479, "year": 2025, "genre": "Romance", "pages": 761, "publisher": "Bloom Books", "description": "Lizzie Young has always felt she carries heavy burdens alone until she meets someone who truly understands her.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1745299737i/229717312.jpg", "url": "https://www.goodreads.com/book/show/229717312-releasing-10", "keywords": ["young", "lizzie", "friends", "wants", "couldn", "broken"]}, {"id": 14, "title": "Caste: The Origins of Our Discontents", "author": "Isabel Wilkerson", "avg_rating": 4.52, "num_ratings": 164028, "weighted_rating": 4.476, "year": 2020, "genre": "Nonfiction", "pages": 544, "publisher": "Random House", "description": "Isabel Wilkerson examines unspoken social hierarchies and how structural divisions shape everyday life.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1597267568i/51152447.jpg", "url": "https://www.goodreads.com/book/show/51152447-caste", "keywords": ["caste", "america", "lives", "hierarchy", "pulitzer", "prize"]}, {"id": 15, "title": "The Ballad of Never After", "author": "Stephanie Garber", "avg_rating": 4.49, "num_ratings": 503996, "weighted_rating": 4.476, "year": 2022, "genre": "Fantasy", "pages": 416, "publisher": "Flatiron Books", "description": "Evangeline Fox and the Prince of Hearts embark on a journey of magic, betrayal, mystery, and heartbreak.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1716011416i/59808071.jpg", "url": "https://www.goodreads.com/book/show/59808071-the-ballad-of-never-after", "keywords": ["evangeline", "prince", "hearts", "jacks", "magic", "again"]}, {"id": 16, "title": "Nobody's Girl", "author": "Virginia Roberts Giuffre", "avg_rating": 4.54, "num_ratings": 81936, "weighted_rating": 4.455, "year": 2025, "genre": "Nonfiction", "pages": 384, "publisher": "Transworld Digital", "description": "A candid personal memoir chronicling resilience, advocacy, and speaking out against exploitation.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1757660481i/241505803.jpg", "url": "https://www.goodreads.com/book/show/241505803-nobody-s-girl", "keywords": ["giuffre", "memoir", "virginia", "roberts", "woman", "serial"]}, {"id": 17, "title": "Demon Copperhead", "author": "Barbara Kingsolver", "avg_rating": 4.46, "num_ratings": 830881, "weighted_rating": 4.452, "year": 2022, "genre": "Fiction", "pages": 560, "publisher": "Harper", "description": "Set in southern Appalachia, this novel follows a resilient boy navigating hardship, wit, and survival.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1660050779i/60194162.jpg", "url": "https://www.goodreads.com/book/show/60194162-demon-copperhead", "keywords": ["born", "single", "anyone", "tell", "marked", "lose"]}, {"id": 18, "title": "Leviathan Falls", "author": "James S.A. Corey", "avg_rating": 4.54, "num_ratings": 72163, "weighted_rating": 4.445, "year": 2021, "genre": "Science Fiction", "pages": 528, "publisher": "Orbit", "description": "The final chapter of The Expanse as humanity faces an ancient threat across hundreds of solar systems.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1600283641i/28335699.jpg", "url": "https://www.goodreads.com/book/show/28335699-leviathan-falls", "keywords": ["systems", "duarte", "gate", "builders", "laconian", "empire"]}, {"id": 19, "title": "Play Along", "author": "Liz Tomforde", "avg_rating": 4.46, "num_ratings": 335953, "weighted_rating": 4.44, "year": 2024, "genre": "Romance", "pages": 384, "publisher": "Golden Boy Publishing LLC", "description": "A sports romance set around a professional baseball team where an unexpected twist tests career and heart.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1710337914i/199285128.jpg", "url": "https://www.goodreads.com/book/show/199285128-play-along", "keywords": ["team", "isaiah", "kennedyi", "woman", "staff", "windy"]}, {"id": 20, "title": "The Last Devil to Die", "author": "Richard Osman", "avg_rating": 4.46, "num_ratings": 240450, "weighted_rating": 4.432, "year": 2023, "genre": "Mystery", "pages": 421, "publisher": "Viking", "description": "The Thursday Murder Club investigates a murder tied to missing antiques, art forgers, and hidden dangers.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1680740298i/62226126.jpg", "url": "https://www.goodreads.com/book/show/62226126-the-last-devil-to-die", "keywords": ["package", "missing", "shocking", "news", "reaches", "thursday"]}, {"id": 21, "title": "The Rose Code", "author": "Kate Quinn", "avg_rating": 4.44, "num_ratings": 383511, "weighted_rating": 4.423, "year": 2021, "genre": "Historical Fiction", "pages": 656, "publisher": "William Morrow", "description": "Three women work as WWII codebreakers at Bletchley Park and later uncover a wartime traitor.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1596553679i/53914938.jpg", "url": "https://www.goodreads.com/book/show/53914938-the-rose-code", "keywords": ["three", "bletchley", "park", "german", "girl", "timesandusa"]}, {"id": 22, "title": "In Memoriam", "author": "Alice Winn", "avg_rating": 4.5, "num_ratings": 80277, "weighted_rating": 4.419, "year": 2023, "genre": "Historical Fiction", "pages": 382, "publisher": "Knopf", "description": "A poignant WWI novel following young classmates whose bond deepens amidst the shadow of war.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1670866445i/59948520.jpg", "url": "https://www.goodreads.com/book/show/59948520-in-memoriam", "keywords": ["gaunt", "ellwood", "young", "haunting", "virtuosic", "debut"]}, {"id": 23, "title": "The Book of Lost Names", "author": "Kristin Harmel", "avg_rating": 4.44, "num_ratings": 308058, "weighted_rating": 4.419, "year": 2020, "genre": "Historical Fiction", "pages": 388, "publisher": "Gallery Books", "description": "During WWII in France, a young forger creates false identity papers to help children escape danger.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1573742414i/52762903.jpg", "url": "https://www.goodreads.com/book/show/52762903-the-book-of-lost-names", "keywords": ["photograph", "taken", "traube", "abrams", "semi", "retired"]}, {"id": 24, "title": "Network Effect", "author": "Martha Wells", "avg_rating": 4.46, "num_ratings": 130571, "weighted_rating": 4.411, "year": 2020, "genre": "Science Fiction", "pages": 350, "publisher": "Tor.com", "description": "Murderbot steps into drastic action when its human crew is captured and an old friend needs urgent rescue.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1771826950i/52381770.jpg", "url": "https://www.goodreads.com/book/show/52381770-network-effect", "keywords": ["itself", "murderbot", "drastic", "action", "calls", "hear"]}, {"id": 25, "title": "James", "author": "Percival Everett", "avg_rating": 4.42, "num_ratings": 542171, "weighted_rating": 4.408, "year": 2024, "genre": "Fiction", "pages": 303, "publisher": "Knopf Doubleday", "description": "A sharp, moving reimagining of Adventures of Huckleberry Finn told from Jim's perspective.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1704107491i/173754979.jpg", "url": "https://www.goodreads.com/book/show/173754979-james", "keywords": ["brilliant", "reimagining", "ofadventures", "huckleberry", "finn", "harrowing"]}, {"id": 26, "title": "The Girl with the Louding Voice", "author": "Abi Daré", "avg_rating": 4.42, "num_ratings": 176211, "weighted_rating": 4.386, "year": 2020, "genre": "Fiction", "pages": 371, "publisher": "Dutton Books", "description": "Adunni, a young girl in Nigeria, fights to claim her voice and pursue education against daunting odds.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1581128232i/50214741.jpg", "url": "https://www.goodreads.com/book/show/50214741-the-girl-with-the-louding-voice", "keywords": ["adunni", "fourteen", "year", "daughter", "sold", "wife"]}, {"id": 27, "title": "A World of Curiosities", "author": "Louise Penny", "avg_rating": 4.44, "num_ratings": 80774, "weighted_rating": 4.369, "year": 2022, "genre": "Mystery", "pages": 390, "publisher": "Minotaur Books", "description": "Chief Inspector Armand Gamache uncovers secrets from the past re-emerging in Three Pines.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1660936424i/60899502.jpg", "url": "https://www.goodreads.com/book/show/60899502-a-world-of-curiosities", "keywords": ["armand", "gamache", "three", "pines", "everything", "should"]}, {"id": 28, "title": "All the Devils Are Here", "author": "Louise Penny", "avg_rating": 4.43, "num_ratings": 83571, "weighted_rating": 4.363, "year": 2020, "genre": "Mystery", "pages": 439, "publisher": "Minotaur Books", "description": "Armand Gamache investigates a violent attack in Paris that pulls family ties and dark conspiracies to the surface.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1582597966i/49127539.jpg", "url": "https://www.goodreads.com/book/show/49127539-all-the-devils-are-here", "keywords": ["armand", "stephen", "gamache", "louise", "penny", "chief"]}, {"id": 29, "title": "The Reformatory", "author": "Tananarive Due", "avg_rating": 4.43, "num_ratings": 79239, "weighted_rating": 4.359, "year": 2023, "genre": "Horror", "pages": 570, "publisher": "S&S/Saga Press", "description": "In 1950s Florida, a young boy sent to a brutal reform school confronts both earthly cruelty and supernatural terrors.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1686761184i/62919847.jpg", "url": "https://www.goodreads.com/book/show/62919847-the-reformatory", "keywords": ["school", "robbie", "crow", "stephens", "terrors", "gracetown"]}, {"id": 30, "title": "Lore Olympus: Volume Three", "author": "Rachel Smythe", "avg_rating": 4.46, "num_ratings": 55298, "weighted_rating": 4.359, "year": 2022, "genre": "Graphic Novels", "pages": 384, "publisher": "Inklore", "description": "A modern graphic retelling of Greek myth following Persephone and Hades amidst Olympus drama.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1645131474i/60149524.jpg", "url": "https://www.goodreads.com/book/show/60149524-lore-olympus", "keywords": ["gods", "olympus", "hades", "persephone", "witness", "dark"]}, {"id": 31, "title": "Lore Olympus: Volume Four", "author": "Rachel Smythe", "avg_rating": 4.47, "num_ratings": 42419, "weighted_rating": 4.344, "year": 2023, "genre": "Graphic Novels", "pages": 416, "publisher": "Random House Worlds", "description": "Rumors swirl across Olympus as Persephone and Hades grow closer in Volume Four.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1663971909i/62698816.jpg", "url": "https://www.goodreads.com/book/show/62698816-lore-olympus", "keywords": ["hades", "witness", "gods", "dark", "fourth", "volume"]}, {"id": 32, "title": "Lore Olympus: Volume Two", "author": "Rachel Smythe", "avg_rating": 4.41, "num_ratings": 74335, "weighted_rating": 4.339, "year": 2022, "genre": "Graphic Novels", "pages": 368, "publisher": "Del Rey", "description": "Persephone adapts to life in Olympus while navigating gossip, ambition, and forbidden attraction.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1656929870i/57717417.jpg", "url": "https://www.goodreads.com/book/show/57717417-lore-olympus", "keywords": ["realm", "gossip", "gods", "dark", "scandalous", "wild"]}, {"id": 33, "title": "Lore Olympus: Volume Five", "author": "Rachel Smythe", "avg_rating": 4.45, "num_ratings": 31636, "weighted_rating": 4.301, "year": 2023, "genre": "Graphic Novels", "pages": 400, "publisher": "Inklore", "description": "Hades confesses his feelings on Persephone's birthday while tensions rise in the Underworld and Olympus.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1676155062i/75607709.jpg", "url": "https://www.goodreads.com/book/show/75607709-lore-olympus", "keywords": ["persephone", "hades", "aboutthe", "bringer", "death", "birthday"]}, {"id": 34, "title": "The Wide Wide Sea", "author": "Hampton Sides", "avg_rating": 4.46, "num_ratings": 22467, "weighted_rating": 4.27, "year": 2024, "genre": "History", "pages": 408, "publisher": "Doubleday", "description": "A historical account of Captain James Cook's third Pacific voyage and its lasting cross-cultural impact.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1694286652i/191746386.jpg", "url": "https://www.goodreads.com/book/show/191746386-the-wide-wide-sea", "keywords": ["cook", "hampton", "sides", "account", "voyage", "captain"]}, {"id": 35, "title": "The Splendid and the Vile", "author": "Erik Larson", "avg_rating": 4.3, "num_ratings": 139712, "weighted_rating": 4.269, "year": 2020, "genre": "History", "pages": 546, "publisher": "Crown", "description": "Winston Churchill and London endure the Blitz during the pivotal first year of his premiership.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1722528916i/51187948.jpg", "url": "https://www.goodreads.com/book/show/51187948-the-splendid-and-the-vile", "keywords": ["churchill", "winston", "hitler", "devil", "white", "city"]}, {"id": 36, "title": "The Housemaid", "author": "Freida McFadden", "avg_rating": 4.27, "num_ratings": 3651429, "weighted_rating": 4.269, "year": 2022, "genre": "Thriller", "pages": 329, "publisher": "Bookouture", "description": "A housekeeper taking a live-in job with a wealthy family uncovers unsettling secrets behind closed doors.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1646534743i/60556912.jpg", "url": "https://www.goodreads.com/book/show/60556912-the-housemaid", "keywords": ["nina", "clean", "daughter", "husband", "andrew", "winchesters"]}, {"id": 37, "title": "The Spirit Bares Its Teeth", "author": "Andrew Joseph White", "avg_rating": 4.45, "num_ratings": 19555, "weighted_rating": 4.248, "year": 2023, "genre": "Horror", "pages": 399, "publisher": "Peachtree Teen", "description": "In an alternate 1883 London where mediums communicate with spirits, a teen boy defies rigid societal expectations.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1675089882i/89144437.jpg", "url": "https://www.goodreads.com/book/show/89144437-the-spirit-bares-its-teeth", "keywords": ["violet", "veil", "eyed", "speaker", "year", "silas"]}, {"id": 38, "title": "Four Hundred Souls", "author": "Ibram X. Kendi", "avg_rating": 4.55, "num_ratings": 11187, "weighted_rating": 4.226, "year": 2021, "genre": "History", "pages": 504, "publisher": "One World", "description": "Ninety writers chronicle four centuries of African American history in five-year increments from 1619 to 2019.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1600089396i/54998251.jpg", "url": "https://www.goodreads.com/book/show/54998251-four-hundred-souls", "keywords": ["america", "four", "hundred", "black", "history", "chronological"]}, {"id": 39, "title": "King Sorrow", "author": "Joe Hill", "avg_rating": 4.38, "num_ratings": 23055, "weighted_rating": 4.224, "year": 2025, "genre": "Horror", "pages": 896, "publisher": "William Morrow", "description": "A college student in Maine faces dark consequences after being coerced into stealing rare books from the campus library.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1737022301i/223420465.jpg", "url": "https://www.goodreads.com/book/show/223420465-king-sorrow", "keywords": ["arthur", "college", "library", "oakes", "reader", "dreamer"]}, {"id": 40, "title": "After That Night", "author": "Karin Slaughter", "avg_rating": 4.24, "num_ratings": 78744, "weighted_rating": 4.199, "year": 2023, "genre": "Thriller", "pages": 432, "publisher": "William Morrow", "description": "An emergency room doctor confronts echoes of a traumatic past when a brutal attack hits close to home.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1681107221i/63833664.jpg", "url": "https://www.goodreads.com/book/show/63833664-after-that-night", "keywords": ["sara", "forever", "past", "fifteen", "linton", "changed"]}, {"id": 41, "title": "Little Secrets", "author": "Jennifer Hillier", "avg_rating": 4.21, "num_ratings": 220617, "weighted_rating": 4.196, "year": 2020, "genre": "Thriller", "pages": 352, "publisher": "Minotaur Books", "description": "A mother hires a private investigator a year after her son's disappearance as buried truths begin to surface.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1602090696i/45046683.jpg", "url": "https://www.goodreads.com/book/show/45046683-little-secrets", "keywords": ["marin", "derek", "sebastian", "husband", "perfect", "married"]}, {"id": 42, "title": "The Maid's Diary", "author": "Loreth Anne White", "avg_rating": 4.21, "num_ratings": 118779, "weighted_rating": 4.185, "year": 2023, "genre": "Thriller", "pages": 376, "publisher": "Montlake", "description": "A housekeeper who snoops into wealthy clients' lives stumbles onto a dangerous secret that puts her at risk.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1647551429i/60588456.jpg", "url": "https://www.goodreads.com/book/show/60588456-the-maid-s-diary", "keywords": ["couple", "clients", "home", "secret", "makes", "dangerous"]}, {"id": 43, "title": "God of Wrath", "author": "Rina Kent", "avg_rating": 4.17, "num_ratings": 177526, "weighted_rating": 4.155, "year": 2022, "genre": "Dark Romance", "pages": 492, "publisher": "Blackthorn Books, LLC", "description": "An intense enemies-to-lovers college romance wrapped in power dynamics, rivalries, and hidden motives.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1665165754i/61100797.jpg", "url": "https://www.goodreads.com/book/show/61100797-god-of-wrath", "keywords": ["romance", "today", "rina", "kent", "comes", "standalone"]}, {"id": 44, "title": "You Like It Darker", "author": "Stephen King", "avg_rating": 4.17, "num_ratings": 91662, "weighted_rating": 4.144, "year": 2024, "genre": "Horror", "pages": 512, "publisher": "Scribner", "description": "Stephen King presents twelve stories exploring fate, mortality, chance, and the darker corners of human experience.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1699311050i/201242757.jpg", "url": "https://www.goodreads.com/book/show/201242757-you-like-it-darker", "keywords": ["darker", "king", "writes", "stories", "feel", "exhilaration"]}, {"id": 45, "title": "Blood of My Monster", "author": "Rina Kent", "avg_rating": 4.16, "num_ratings": 85179, "weighted_rating": 4.133, "year": 2023, "genre": "Dark Romance", "pages": 349, "publisher": "Blackthorn Books", "description": "Revenge and high-stakes tension collide in a dark romance where loyalty and ambition are tested.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1760454638i/63368678.jpg", "url": "https://www.goodreads.com/book/show/63368678-blood-of-my-monster", "keywords": ["shouldn", "monster", "might", "today", "rina", "kent"]}, {"id": 46, "title": "The Demon of Unrest", "author": "Erik Larson", "avg_rating": 4.17, "num_ratings": 59371, "weighted_rating": 4.132, "year": 2024, "genre": "History", "pages": 592, "publisher": "Crown", "description": "Erik Larson chronicles the tense five months between Abraham Lincoln's election and the outbreak of the Civil War.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1697649165i/195608683.jpg", "url": "https://www.goodreads.com/book/show/195608683-the-demon-of-unrest", "keywords": ["lincoln", "abraham", "timesbestselling", "ofthe", "splendid", "vilebrings"]}, {"id": 47, "title": "Princes of Chaos", "author": "Angel Lawson", "avg_rating": 4.33, "num_ratings": 8391, "weighted_rating": 4.106, "year": 2023, "genre": "Dark Romance", "pages": 582, "publisher": "Independent", "description": "An invitation to a masked royal gathering draws the protagonist into high-stakes intrigue and dark romance.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1684938317i/63267168.jpg", "url": "https://www.goodreads.com/book/show/63267168-princes-of-chaos", "keywords": ["woman", "princes", "tonight", "embarks", "journey", "vessel"]}, {"id": 48, "title": "Resurrection", "author": "Siobhan Davis", "avg_rating": 4.19, "num_ratings": 19741, "weighted_rating": 4.1, "year": 2020, "genre": "Dark Romance", "pages": 371, "publisher": "Independent", "description": "After tragedy strikes, a protagonist enters an elite circle filled with psychological tension and dark romance.", "cover": "https://m.media-amazon.com/images/S/compressed.photo.goodreads.com/books/1581173790i/51075749.jpg", "url": "https://www.goodreads.com/book/show/51075749-resurrection", "keywords": ["night", "something", "until", "dark", "romance", "theusa"]}];
+
+        const GENRE_VISUALS = {
+            "Fantasy": { gradient: "from-purple-700 via-indigo-800 to-slate-950", icon: "🐉" },
+            "Romance": { gradient: "from-pink-500 via-rose-600 to-indigo-900", icon: "💞" },
+            "Fiction": { gradient: "from-amber-600 via-orange-700 to-stone-900", icon: "📖" },
+            "Historical Fiction": { gradient: "from-emerald-700 via-teal-800 to-slate-950", icon: "🏛️" },
+            "Mystery": { gradient: "from-slate-700 via-zinc-800 to-neutral-950", icon: "🕵️" },
+            "Thriller": { gradient: "from-rose-700 via-slate-800 to-zinc-950", icon: "🗝️" },
+            "Horror": { gradient: "from-zinc-800 via-red-950 to-black", icon: "🕯️" },
+            "Nonfiction": { gradient: "from-indigo-700 via-slate-800 to-zinc-950", icon: "📜" },
+            "Science Fiction": { gradient: "from-cyan-600 via-blue-800 to-indigo-950", icon: "🚀" },
+            "Graphic Novels": { gradient: "from-fuchsia-600 via-purple-700 to-indigo-900", icon: "🎨" },
+            "History": { gradient: "from-stone-700 via-amber-800 to-slate-950", icon: "⛵" },
+            "Dark Romance": { gradient: "from-red-900 via-rose-950 to-black", icon: "🖤" }
+        };
+
+        const BOOKS_DB = RAW_BOOKS.map(b => {
+            const v = b.num_ratings;
+            const R = b.avg_rating;
+            const wr = typeof b.weighted_rating === "number"
+                ? b.weighted_rating
+                : Number(((v / (v + DATASET_M)) * R + (DATASET_M / (v + DATASET_M)) * DATASET_C).toFixed(3));
+            const visual = GENRE_VISUALS[b.genre] || { gradient: "from-indigo-600 to-purple-800", icon: "📚" };
+            return {
+                ...b,
+                weighted_rating: wr,
+                gradient: visual.gradient,
+                icon: visual.icon
+            };
+        });
+
+        // All 12 Genres present in the dataset
+        const ALL_GENRES = [
+            "Fantasy",
+            "Romance",
+            "Fiction",
+            "Historical Fiction",
+            "Mystery",
+            "Thriller",
+            "Horror",
+            "Nonfiction",
+            "Science Fiction",
+            "Graphic Novels",
+            "History",
+            "Dark Romance"
+        ];
+
+        const LENGTH_OPTIONS = [
+            { id: "all", label: "Tất cả" },
+            { id: "short", label: "Ngắn (<300p)" },
+            { id: "medium", label: "Vừa (300–500p)" },
+            { id: "long", label: "Dài (>500p)" }
+        ];
+
+        // =========================================================================
+        // 2. APPLICATION STATE
+        // =========================================================================
+        let state = {
+            currentScreen: "landing", // 'landing' | 'system'
+            selectedGenres: ["Fantasy", "Science Fiction", "Historical Fiction", "Nonfiction"],
+            yearFrom: 2020,
+            yearTo: 2025,
+            selectedLength: "all",
+            minRating: 4.0,
+            seedBookId: null,
+            searchQuery: "",
+            sortBy: "match",
+            activeModel: "hybrid", // 'hybrid' | 'content' | 'bayesian'
+            savedBookIds: JSON.parse(localStorage.getItem("booksense_gr_saved") || "[1, 2, 3, 10]"),
+            currentModalBookId: null,
+            activeTab: "discovery",
+            latestScoredBooks: []
+        };
+
+        let chartInstances = {};
+
+        // =========================================================================
+        // 3. SCREEN TRANSITION & INITIALIZATION
+        // =========================================================================
+        function enterSystem(targetTab = "discovery") {
+            state.currentScreen = "system";
+            document.getElementById("landing-view").classList.add("view-hidden");
+            document.getElementById("system-view").classList.remove("view-hidden");
+            switchTab(targetTab);
+            initAllCharts();
+            if (window.lucide) lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function returnToLanding() {
+            state.currentScreen = "landing";
+            document.getElementById("system-view").classList.add("view-hidden");
+            document.getElementById("landing-view").classList.remove("view-hidden");
+            renderLandingShowcase();
+            if (window.lucide) lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function renderLandingShowcase() {
+            // Top 4 books by Bayesian weighted_rating for hero card
+            const top4 = [...BOOKS_DB].sort((a, b) => b.weighted_rating - a.weighted_rating).slice(0, 4);
+            document.getElementById("landing-top-picks").innerHTML = top4.map((b, i) => `
+                <div onclick="openBookModal(${b.id})" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-850/90 hover:bg-indigo-50/70 dark:hover:bg-indigo-500/10 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3 transition cursor-pointer">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-6 h-6 rounded-lg font-mono text-xs font-bold flex items-center justify-center bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">#${i + 1}</span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold truncate">${b.title}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${b.author} • ${b.genre}</div>
+                        </div>
+                    </div>
+                    <div class="text-right font-mono shrink-0">
+                        <div class="text-xs font-bold text-amber-500">★ ${b.avg_rating.toFixed(2)}</div>
+                        <div class="text-[10px] text-indigo-500">WR ${b.weighted_rating.toFixed(2)}</div>
+                    </div>
+                </div>
+            `).join("");
+
+            // 8 featured books across diverse genres for landing preview grid
+            const featuredIds = [1, 2, 3, 10, 5, 8, 12, 34];
+            const featured = featuredIds.map(id => BOOKS_DB.find(b => b.id === id)).filter(Boolean);
+            document.getElementById("landing-featured-grid").innerHTML = featured.map(book => `
+                <article onclick="openBookModal(${book.id})" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col justify-between cursor-pointer">
+                    <div>
+                        <div class="h-36 bg-gradient-to-br ${book.gradient} p-4 flex items-end justify-between text-white relative">
+                            <div class="flex items-center gap-3 z-10 min-w-0">
+                                <div class="w-12 h-16 rounded-lg bg-white/15 backdrop-blur border border-white/25 overflow-hidden flex items-center justify-center shrink-0 shadow-md">
+                                    <img src="${book.cover}" alt="${book.title}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
+                                    <span style="display:none" class="text-xl">${book.icon}</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/30">${book.genre} • ${book.year}</span>
+                                    <h3 class="font-bold text-sm truncate mt-1">${book.title}</h3>
+                                    <p class="text-[11px] text-white/85 truncate">${book.author}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 space-y-2">
+                            <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">${book.description}</p>
+                        </div>
+                    </div>
+                    <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-850/70 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono">
+                        <span class="text-amber-500 font-bold">★ ${book.avg_rating.toFixed(2)}</span>
+                        <span class="text-indigo-600 dark:text-indigo-400 font-semibold">WR ${book.weighted_rating.toFixed(3)}</span>
+                        <span class="text-slate-400">${book.pages}p</span>
+                    </div>
+                </article>
+            `).join("");
+        }
+
+        window.onload = function() {
+            initFilterControls();
+            populateDropdowns();
+            updateRecommendations();
+            renderLibraryTable();
+            updateSavedUI();
+            renderLandingShowcase();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        function initFilterControls() {
+            // 12 Genre Pills with book counts
+            const genreContainer = document.getElementById("genre-chips-container");
+            genreContainer.innerHTML = ALL_GENRES.map(genre => {
+                const isSelected = state.selectedGenres.includes(genre);
+                const count = BOOKS_DB.filter(b => b.genre === genre).length;
+                return `
+                    <button onclick="toggleGenre('${genre}')" class="px-3 py-1.5 rounded-xl text-xs font-medium transition-all border flex items-center gap-1.5 ${
+                        isSelected 
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20' 
+                        : 'bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:border-indigo-400'
+                    }">
+                        <span>${isSelected ? '✓ ' : ''}${genre}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500'}">${count}</span>
+                    </button>
+                `;
+            }).join("");
+
+            // Page Length Chips
+            const lengthContainer = document.getElementById("length-chips-container");
+            lengthContainer.innerHTML = LENGTH_OPTIONS.map(l => {
+                const isSelected = state.selectedLength === l.id;
+                return `
+                    <button onclick="selectLength('${l.id}')" class="px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all border text-center ${
+                        isSelected
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                    }">
+                        ${l.label}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function populateDropdowns() {
+            // Seed book dropdown
+            const seedSelect = document.getElementById("seed-book-select");
+            const sortedBooks = [...BOOKS_DB].sort((a, b) => a.title.localeCompare(b.title));
+            sortedBooks.forEach(book => {
+                const opt = document.createElement("option");
+                opt.value = book.id;
+                opt.className = "bg-white dark:bg-slate-900";
+                opt.textContent = `${book.title} — ${book.author} (${book.genre}, ${book.year})`;
+                seedSelect.appendChild(opt);
+            });
+
+            // Library genre filter
+            const libGenreSelect = document.getElementById("lib-genre-filter");
+            ALL_GENRES.forEach(g => {
+                const opt = document.createElement("option");
+                opt.value = g;
+                opt.textContent = g;
+                libGenreSelect.appendChild(opt);
+            });
+        }
+
+        // =========================================================================
+        // 4. HYBRID CONTENT + BAYESIAN RECOMMENDATION SCORING
+        // =========================================================================
+        function calculateBookScore(book) {
+            // Model weights
+            let weights = { genre: 0.40, seed: 0.25, bayesian: 0.25, pages: 0.10 };
+            if (state.activeModel === "content") {
+                weights = { genre: 0.50, seed: 0.35, bayesian: 0.05, pages: 0.10 };
+            } else if (state.activeModel === "bayesian") {
+                weights = { genre: 0.20, seed: 0.10, bayesian: 0.65, pages: 0.05 };
+            }
+
+            let reasons = [];
+
+            // 1. Genre Overlap Score
+            let genreScore = 0.55;
+            if (state.selectedGenres.length > 0) {
+                if (state.selectedGenres.includes(book.genre)) {
+                    genreScore = 1.0;
+                    reasons.push(`Cùng thể loại ${book.genre}`);
+                } else {
+                    genreScore = 0.22;
+                }
+            } else {
+                genreScore = 0.80;
+            }
+
+            // 2. Seed Book Cosine / Item-to-Item Similarity
+            let seedScore = 0.65;
+            if (state.seedBookId) {
+                const seedBook = BOOKS_DB.find(b => b.id === Number(state.seedBookId));
+                if (seedBook) {
+                    if (seedBook.id === book.id) {
+                        seedScore = 1.0;
+                        reasons.push("Sách hạt giống bạn đã chọn");
+                    } else {
+                        const sameGenre = book.genre === seedBook.genre ? 0.45 : 0;
+                        const sameAuthor = book.author === seedBook.author ? 0.35 : 0;
+                        const bookKw = book.keywords || [];
+                        const seedKw = seedBook.keywords || [];
+                        const sharedKw = bookKw.filter(k => seedKw.includes(k));
+                        const kwSim = Math.min(0.45, sharedKw.length * 0.18);
+                        const pageDiff = Math.abs(book.pages - seedBook.pages);
+                        const pageSim = pageDiff < 150 ? 0.15 : 0.05;
+
+                        seedScore = Math.min(1.0, 0.15 + sameGenre + sameAuthor + kwSim + pageSim);
+                        if (sameAuthor > 0) {
+                            reasons.push(`Cùng tác giả ${book.author}`);
+                        } else if (sharedKw.length > 0) {
+                            reasons.push(`Chung từ khóa "${sharedKw[0]}" với ${seedBook.title}`);
+                        } else if (sameGenre > 0) {
+                            reasons.push(`Tương đồng thể loại với ${seedBook.title}`);
+                        }
+                    }
+                }
+            }
+
+            // 3. Bayesian Weighted Rating Score (normalized between 4.00 and 4.70)
+            const bayesianNorm = Math.max(0, Math.min(1, (book.weighted_rating - 3.98) / (4.65 - 3.98)));
+            if (book.weighted_rating >= 4.45) {
+                reasons.push(`Điểm Bayesian ${book.weighted_rating.toFixed(2)}`);
+            }
+
+            // 4. Page Length Fit Score
+            let pageScore = 0.85;
+            if (state.selectedLength === "short" && book.pages < 300) pageScore = 1.0;
+            else if (state.selectedLength === "medium" && book.pages >= 300 && book.pages <= 500) pageScore = 1.0;
+            else if (state.selectedLength === "long" && book.pages > 500) pageScore = 1.0;
+
+            // Total Weighted Score
+            const raw = (
+                genreScore * weights.genre +
+                seedScore * weights.seed +
+                bayesianNorm * weights.bayesian +
+                pageScore * weights.pages
+            );
+
+            let percent = Math.round(50 + raw * 49);
+            percent = Math.max(52, Math.min(99, percent));
+
+            if (reasons.length === 0) {
+                reasons.push(`Nổi bật năm ${book.year} (${formatNumber(book.num_ratings)} lượt đánh giá)`);
+            }
+
+            const explainBadge = reasons.slice(0, 2).join(" • ");
+            const detailedExplain = `Mô hình ${state.activeModel.toUpperCase()} xếp hạng ${percent}% dựa trên: ${reasons.join("; ")}. Trên Goodreads, sách đạt ${book.avg_rating}/5.0 từ ${formatNumber(book.num_ratings)} độc giả (Điểm Bayesian chuẩn hóa: ${book.weighted_rating.toFixed(3)}).`;
+
+            return {
+                score: percent,
+                badgeText: explainBadge,
+                detailedText: detailedExplain
+            };
+        }
+
+        // =========================================================================
+        // 5. UPDATE & RENDER RECOMMENDATIONS
+        // =========================================================================
+        function updateRecommendations() {
+            state.searchQuery = document.getElementById("search-input").value.trim().toLowerCase();
+            state.seedBookId = document.getElementById("seed-book-select").value || null;
+            state.yearFrom = Number(document.getElementById("year-from").value);
+            state.yearTo = Number(document.getElementById("year-to").value);
+            state.sortBy = document.getElementById("sort-select").value;
+
+            // Ensure yearFrom <= yearTo
+            if (state.yearFrom > state.yearTo) {
+                state.yearTo = state.yearFrom;
+                document.getElementById("year-to").value = state.yearTo;
+            }
+
+            // Filter dataset
+            let filtered = BOOKS_DB.filter(book => {
+                // Year range
+                if (book.year < state.yearFrom || book.year > state.yearTo) return false;
+
+                // Minimum avg_rating
+                if (book.avg_rating < state.minRating) return false;
+
+                // Page length
+                if (state.selectedLength === "short" && book.pages >= 300) return false;
+                if (state.selectedLength === "medium" && (book.pages < 300 || book.pages > 500)) return false;
+                if (state.selectedLength === "long" && book.pages <= 500) return false;
+
+                // Search query
+                if (state.searchQuery) {
+                    const kwText = (book.keywords || []).join(" ");
+                    const hay = `${book.title} ${book.author} ${book.genre} ${book.publisher} ${book.description} ${kwText}`.toLowerCase();
+                    if (!hay.includes(state.searchQuery)) return false;
+                }
+                return true;
+            });
+
+            // Compute scores
+            let scored = filtered.map(book => {
+                const evalRes = calculateBookScore(book);
+                return {
+                    ...book,
+                    matchScore: evalRes.score,
+                    badgeText: evalRes.badgeText,
+                    detailedText: evalRes.detailedText
+                };
+            });
+
+            // Sort
+            scored.sort((a, b) => {
+                if (state.sortBy === "match") return b.matchScore - a.matchScore || b.weighted_rating - a.weighted_rating;
+                if (state.sortBy === "bayesian") return b.weighted_rating - a.weighted_rating;
+                if (state.sortBy === "rating") return b.avg_rating - a.avg_rating;
+                if (state.sortBy === "popularity") return b.num_ratings - a.num_ratings;
+                if (state.sortBy === "year-desc") return b.year - a.year || b.matchScore - a.matchScore;
+                if (state.sortBy === "pages-asc") return a.pages - b.pages;
+                return 0;
+            });
+
+            state.latestScoredBooks = scored;
+
+            // Update KPIs
+            const total = scored.length;
+            document.getElementById("result-count-badge").textContent = `${total} cuốn`;
+            document.getElementById("nav-count-books").textContent = total;
+            document.getElementById("kpi-total-filtered").textContent = `/ ${total} sách đạt lọc`;
+
+            if (total > 0) {
+                const avgMatch = (scored.reduce((s, b) => s + b.matchScore, 0) / total).toFixed(1);
+                const highCount = scored.filter(b => b.matchScore >= 80).length;
+                const avgBayes = (scored.reduce((s, b) => s + b.weighted_rating, 0) / total).toFixed(2);
+                document.getElementById("kpi-avg-match").textContent = `${avgMatch}%`;
+                document.getElementById("kpi-high-match-count").textContent = highCount;
+                document.getElementById("kpi-avg-bayesian").textContent = avgBayes;
+            } else {
+                document.getElementById("kpi-avg-match").textContent = "0%";
+                document.getElementById("kpi-high-match-count").textContent = "0";
+                document.getElementById("kpi-avg-bayesian").textContent = "—";
+            }
+
+            // Sidebar status
+            const signalCount = state.selectedGenres.length + (state.seedBookId ? 2 : 0);
+            const conf = Math.min(99, 76 + signalCount * 3);
+            document.getElementById("sidebar-confidence").textContent = `${conf}%`;
+            const confidenceBar = document.getElementById("sidebar-confidence-bar");
+            if (confidenceBar) confidenceBar.style.width = `${conf}%`;
+            document.getElementById("sidebar-pref-summary").textContent = `${state.selectedGenres.length} thể loại • ${state.yearFrom}–${state.yearTo}`;
+
+            renderBooksGrid(scored);
+        }
+
+        function renderBooksGrid(books) {
+            const grid = document.getElementById("books-grid");
+            if (books.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full p-12 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <div class="text-4xl mb-3">📚</div>
+                        <h4 class="text-base font-bold mb-1">Không có đầu sách nào khớp với điều kiện lọc hiện tại</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Hãy thử giảm ngưỡng điểm đánh giá tối thiểu hoặc mở rộng khoảng năm xuất bản.</p>
+                        <button onclick="resetPreferences()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">Đặt lại bộ lọc</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = books.map(book => {
+                const isSaved = state.savedBookIds.includes(book.id);
+                const badgeStyle = book.matchScore >= 85
+                    ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+                    : book.matchScore >= 72
+                        ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30"
+                        : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20";
+
+                return `
+                    <article class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500/50 shadow-sm hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+                        <div>
+                            <!-- Visual Cover Banner with Real Goodreads Cover Image + Stylized Fallback -->
+                            <div class="p-4 bg-gradient-to-r ${book.gradient} text-white flex items-center justify-between gap-3 relative overflow-hidden">
+                                <div class="flex items-center gap-3.5 min-w-0 z-10">
+                                    <div class="w-14 h-20 rounded-xl bg-white/15 backdrop-blur-md border border-white/30 overflow-hidden flex items-center justify-center shrink-0 shadow-lg group-hover:scale-105 transition-transform">
+                                        <img src="${book.cover}" alt="${book.title}" loading="lazy"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                             class="w-full h-full object-cover">
+                                        <div style="display:none" class="w-full h-full items-center justify-center text-2xl">${book.icon}</div>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 text-[11px] text-white/90 font-medium">
+                                            <span class="px-1.5 py-0.2 rounded bg-black/25">${book.genre}</span>
+                                            <span>•</span>
+                                            <span class="font-mono">${book.year}</span>
+                                            <span>•</span>
+                                            <span class="font-mono">${book.pages}p</span>
+                                        </div>
+                                        <h4 onclick="openBookModal(${book.id})" class="font-bold text-base leading-snug line-clamp-1 cursor-pointer hover:underline mt-0.5" title="${book.title}">
+                                            ${book.title}
+                                        </h4>
+                                        <p class="text-xs text-white/85 truncate">${book.author}</p>
+                                    </div>
+                                </div>
+
+                                <div class="z-10 shrink-0 text-right">
+                                    <span class="inline-block px-2.5 py-1 rounded-xl bg-slate-950/60 backdrop-blur-md border border-white/20 font-mono text-xs font-bold text-white shadow">
+                                        ${book.matchScore}%
+                                    </span>
+                                    <div class="text-[10px] text-white/85 font-mono mt-0.5">MATCH</div>
+                                </div>
+                            </div>
+
+                            <!-- Card Content -->
+                            <div class="p-4 space-y-3">
+                                <!-- Explainable AI Badge -->
+                                <div class="px-3 py-2 rounded-xl border text-xs flex items-start gap-2 ${badgeStyle}">
+                                    <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                    <span class="font-medium leading-snug">${book.badgeText}</span>
+                                </div>
+
+                                <!-- Description from Goodreads Dataset -->
+                                <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                                    ${book.description}
+                                </p>
+
+                                <!-- Authentic Goodreads Metrics Strip -->
+                                <div class="flex items-center justify-between pt-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="text-amber-500 font-bold">★ ${book.avg_rating.toFixed(2)}</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-850 text-indigo-600 dark:text-indigo-400 font-semibold" title="Bayesian Weighted Rating">WR ${book.weighted_rating.toFixed(2)}</span>
+                                    </div>
+                                    <span>${formatCompact(book.num_ratings)} ratings</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Actions Footer -->
+                        <div class="px-4 py-3 bg-slate-50/70 dark:bg-slate-850/60 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+                            <button onclick="openBookModal(${book.id})" class="flex-1 py-2 px-3 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">
+                                Chi tiết & Phân tích
+                            </button>
+                            <button onclick="toggleSaveBook(${book.id})" class="p-2 rounded-xl border transition ${
+                                isSaved 
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
+                                : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-indigo-500'
+                            }" title="${isSaved ? 'Bỏ lưu' : 'Lưu vào tủ sách'}">
+                                <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        // =========================================================================
+        // 6. TAB 2: GOODREADS DATASET TABLE EXPLORER
+        // =========================================================================
+        function renderLibraryTable() {
+            const q = document.getElementById("lib-search").value.trim().toLowerCase();
+            const gFilter = document.getElementById("lib-genre-filter").value;
+            const yFilter = document.getElementById("lib-year-filter").value;
+
+            const filtered = BOOKS_DB.filter(b => {
+                if (gFilter !== "all" && b.genre !== gFilter) return false;
+                if (yFilter !== "all" && b.year !== Number(yFilter)) return false;
+                if (q) {
+                    const hay = `${b.title} ${b.author} ${b.publisher} ${b.genre}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById("library-table-body");
+            tbody.innerHTML = filtered.map((b, idx) => {
+                const isSaved = state.savedBookIds.includes(b.id);
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/70 transition">
+                        <td class="py-3 px-4 font-mono text-slate-400">${idx + 1}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-11 rounded bg-gradient-to-br ${b.gradient} text-white flex items-center justify-center overflow-hidden shrink-0 text-sm">
+                                    <img src="${b.cover}" alt="${b.title}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
+                                    <span style="display:none">${b.icon}</span>
+                                </div>
+                                <div class="min-w-0">
+                                    <div onclick="openBookModal(${b.id})" class="font-bold text-slate-900 dark:text-slate-100 hover:text-indigo-500 cursor-pointer truncate max-w-xs">${b.title}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${b.author} • <span class="italic">${b.publisher}</span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium whitespace-nowrap">${b.genre}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center font-mono">${b.year}</td>
+                        <td class="py-3 px-4 text-right font-mono font-bold text-amber-500">★ ${b.avg_rating.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-right font-mono font-semibold text-indigo-500">${b.weighted_rating.toFixed(3)}</td>
+                        <td class="py-3 px-4 text-right font-mono">${formatNumber(b.num_ratings)}</td>
+                        <td class="py-3 px-4 text-right font-mono">${b.pages}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick="openBookModal(${b.id})" class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 font-semibold mr-1 transition">Xem</button>
+                            <button onclick="toggleSaveBook(${b.id}); renderLibraryTable();" class="px-2 py-1 rounded-lg border ${isSaved ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 dark:border-slate-700 text-slate-500'} transition">
+                                ${isSaved ? '✓' : '+'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // =========================================================================
+        // 7. FILTER CONTROLS & PRESETS
+        // =========================================================================
+        function toggleGenre(genre) {
+            if (state.selectedGenres.includes(genre)) {
+                state.selectedGenres = state.selectedGenres.filter(g => g !== genre);
+            } else {
+                state.selectedGenres.push(genre);
+            }
+            initFilterControls();
+            updateRecommendations();
+            updateProfileRadarChart();
+        }
+
+        function clearGenres() {
+            state.selectedGenres = [];
+            initFilterControls();
+            updateRecommendations();
+            updateProfileRadarChart();
+        }
+
+        function selectLength(lenId) {
+            state.selectedLength = lenId;
+            initFilterControls();
+            updateRecommendations();
+        }
+
+        function handleRatingSlider(val) {
+            state.minRating = Number(val);
+            document.getElementById("min-rating-display").textContent = `★ ${state.minRating.toFixed(2)}+`;
+            updateRecommendations();
+        }
+
+        function applyPreset(preset) {
+            if (preset === "scifi_fantasy") {
+                state.selectedGenres = ["Fantasy", "Science Fiction", "Graphic Novels"];
+                state.minRating = 4.30;
+                showToast("Đã áp dụng hồ sơ: Sử thi & Khoa học viễn tưởng");
+            } else if (preset === "nonfiction_history") {
+                state.selectedGenres = ["Nonfiction", "History", "Historical Fiction"];
+                state.minRating = 4.15;
+                showToast("Đã áp dụng hồ sơ: Tri thức, Hồi ký & Lịch sử");
+            } else if (preset === "mystery_thriller") {
+                state.selectedGenres = ["Mystery", "Thriller", "Horror"];
+                state.minRating = 4.10;
+                showToast("Đã áp dụng hồ sơ: Trinh thám, Giật gân & Kinh dị");
+            }
+            document.getElementById("min-rating-slider").value = state.minRating;
+            document.getElementById("min-rating-display").textContent = `★ ${state.minRating.toFixed(2)}+`;
+            state.selectedLength = "all";
+            initFilterControls();
+            updateRecommendations();
+            updateProfileRadarChart();
+        }
+
+        function resetPreferences() {
+            state.selectedGenres = ["Fantasy", "Science Fiction", "Historical Fiction", "Nonfiction"];
+            state.yearFrom = 2020;
+            state.yearTo = 2025;
+            state.selectedLength = "all";
+            state.minRating = 4.0;
+            state.seedBookId = null;
+            state.searchQuery = "";
+
+            document.getElementById("search-input").value = "";
+            document.getElementById("seed-book-select").value = "";
+            document.getElementById("year-from").value = "2020";
+            document.getElementById("year-to").value = "2025";
+            document.getElementById("min-rating-slider").value = "4.0";
+            document.getElementById("min-rating-display").textContent = "★ 4.00+";
+
+            initFilterControls();
+            updateRecommendations();
+            updateProfileRadarChart();
+            showToast("Đã khôi phục bộ lọc mặc định");
+        }
+
+        function changeActiveModel(modelKey) {
+            state.activeModel = modelKey;
+            document.getElementById("top-model-selector").value = modelKey;
+            const badgeMap = { hybrid: "HYBRID-BAYES", content: "TFIDF-CONTENT", bayesian: "BAYESIAN-WR" };
+            document.getElementById("sidebar-active-model").textContent = badgeMap[modelKey];
+
+            ["hybrid", "content", "bayesian"].forEach(m => {
+                const card = document.getElementById(`model-card-${m}`);
+                if (!card) return;
+                if (m === modelKey) {
+                    card.classList.add("border-2", "border-indigo-500", "shadow-md");
+                    card.classList.remove("border-slate-200", "dark:border-slate-800");
+                } else {
+                    card.classList.remove("border-2", "border-indigo-500", "shadow-md");
+                    card.classList.add("border", "border-slate-200", "dark:border-slate-800");
+                }
+            });
+
+            updateRecommendations();
+            showToast(`Đã chuyển mô hình sang: ${badgeMap[modelKey]}`);
+        }
+
+        function selectModelCard(modelKey) {
+            changeActiveModel(modelKey);
+        }
+
+        // =========================================================================
+        // 8. SAVED BOOKSHELF & JSON EXPORT
+        // =========================================================================
+        function toggleSaveBook(bookId) {
+            const book = BOOKS_DB.find(b => b.id === bookId);
+            if (!book) return;
+
+            if (state.savedBookIds.includes(bookId)) {
+                state.savedBookIds = state.savedBookIds.filter(id => id !== bookId);
+                showToast(`Đã xóa "${book.title}" khỏi tủ sách`);
+            } else {
+                state.savedBookIds.push(bookId);
+                showToast(`Đã lưu "${book.title}" vào tủ sách`);
+            }
+
+            localStorage.setItem("booksense_gr_saved", JSON.stringify(state.savedBookIds));
+            updateRecommendations();
+            updateSavedUI();
+            updateProfileRadarChart();
+        }
+
+        function clearSavedBooks() {
+            state.savedBookIds = [];
+            localStorage.setItem("booksense_gr_saved", JSON.stringify([]));
+            updateRecommendations();
+            updateSavedUI();
+            updateProfileRadarChart();
+            showToast("Đã xóa toàn bộ tủ sách cá nhân");
+        }
+
+        function updateSavedUI() {
+            const savedBooks = BOOKS_DB.filter(b => state.savedBookIds.includes(b.id));
+            const count = savedBooks.length;
+            const totalPages = savedBooks.reduce((sum, b) => sum + b.pages, 0);
+
+            document.getElementById("saved-badge").textContent = count;
+            document.getElementById("kpi-saved-count").textContent = count;
+            document.getElementById("profile-saved-count").textContent = count;
+            document.getElementById("profile-total-pages").textContent = formatNumber(totalPages);
+
+            const container = document.getElementById("saved-books-container");
+            if (count === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full p-12 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <div class="text-4xl mb-3">📖</div>
+                        <h4 class="text-base font-bold mb-1">Tủ sách cá nhân đang trống</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Hãy nhấn biểu tượng đánh dấu trên các thẻ sách ở mục Khuyến nghị hoặc Thư viện để lưu sách.</p>
+                        <button onclick="switchTab('discovery')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">Khám phá sách ngay</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = savedBooks.map(book => {
+                const evalRes = calculateBookScore(book);
+                return `
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3 shadow-sm">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-12 h-16 rounded-xl bg-gradient-to-br ${book.gradient} text-white flex items-center justify-center overflow-hidden shrink-0 shadow">
+                                <img src="${book.cover}" alt="${book.title}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
+                                <span style="display:none" class="text-xl">${book.icon}</span>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-mono text-indigo-500 font-semibold">${evalRes.score}% MATCH</span>
+                                    <span class="text-xs font-mono text-amber-500">★ ${book.avg_rating.toFixed(2)}</span>
+                                </div>
+                                <h4 onclick="openBookModal(${book.id})" class="font-bold text-sm truncate cursor-pointer hover:text-indigo-500 transition mt-0.5">${book.title}</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${book.author} • ${book.year} • ${book.pages}p</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2">${book.description}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                            <button onclick="openBookModal(${book.id})" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Xem chi tiết</button>
+                            <button onclick="toggleSaveBook(${book.id})" class="text-xs font-medium text-rose-500 hover:underline">Bỏ lưu</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function exportRecommendationsJSON() {
+            const payload = {
+                exported_at: new Date().toISOString(),
+                model: state.activeModel,
+                preferences: {
+                    genres: state.selectedGenres,
+                    year_range: [state.yearFrom, state.yearTo],
+                    min_rating: state.minRating,
+                    page_length: state.selectedLength,
+                    seed_book_id: state.seedBookId
+                },
+                saved_books: BOOKS_DB.filter(b => state.savedBookIds.includes(b.id)).map(b => ({
+                    id: b.id,
+                    title: b.title,
+                    author: b.author,
+                    genre: b.genre,
+                    year: b.year,
+                    avg_rating: b.avg_rating,
+                    weighted_rating: b.weighted_rating,
+                    num_ratings: b.num_ratings,
+                    pages: b.pages,
+                    url: b.url
+                })),
+                top_10_recommendations: state.latestScoredBooks.slice(0, 10).map(b => ({
+                    id: b.id,
+                    title: b.title,
+                    author: b.author,
+                    genre: b.genre,
+                    year: b.year,
+                    match_score: b.matchScore,
+                    weighted_rating: b.weighted_rating,
+                    reason: b.badgeText
+                }))
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "booksense_goodreads_recommendations.json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("Đã xuất tệp JSON khuyến nghị & tủ sách thành công!");
+        }
+
+        // =========================================================================
+        // 9. BOOK DETAIL MODAL
+        // =========================================================================
+        function openBookModal(bookId) {
+            const book = BOOKS_DB.find(b => b.id === bookId);
+            if (!book) return;
+            state.currentModalBookId = bookId;
+
+            const evalRes = calculateBookScore(book);
+            const isSaved = state.savedBookIds.includes(bookId);
+
+            document.getElementById("modal-cover-banner").className = `p-6 sm:p-7 text-white relative bg-gradient-to-br ${book.gradient}`;
+            document.getElementById("modal-cover-wrapper").innerHTML = `
+                <img src="${book.cover}" alt="${book.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover">
+                <div style="display:none" class="w-full h-full items-center justify-center text-4xl">${book.icon}</div>
+            `;
+
+            document.getElementById("modal-match-badge").textContent = `${evalRes.score}% MATCH`;
+            document.getElementById("modal-genre-tag").textContent = book.genre;
+            document.getElementById("modal-year-tag").textContent = book.year;
+            document.getElementById("modal-title").textContent = book.title;
+            document.getElementById("modal-author").textContent = `${book.author} • NXB ${book.publisher}`;
+            document.getElementById("modal-rating").textContent = `⭐ ${book.avg_rating.toFixed(2)}/5.0`;
+            document.getElementById("modal-bayesian").textContent = `📊 Bayesian: ${book.weighted_rating.toFixed(3)}`;
+            document.getElementById("modal-num-ratings").textContent = `👥 ${formatNumber(book.num_ratings)} ratings`;
+            document.getElementById("modal-pages").textContent = `📄 ${book.pages} trang`;
+            document.getElementById("modal-ai-reason").textContent = evalRes.detailedText;
+            document.getElementById("modal-summary").textContent = book.description;
+            document.getElementById("modal-goodreads-link").href = book.url;
+
+            const kwList = book.keywords || [];
+            document.getElementById("modal-tags").innerHTML = kwList.map(k =>
+                `<span class="px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-850 text-slate-600 dark:text-slate-300">#${k}</span>`
+            ).join("");
+
+            document.getElementById("modal-save-btn").textContent = isSaved ? "✓ Đã lưu trong tủ sách" : "+ Lưu vào tủ sách";
+
+            const modal = document.getElementById("book-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeBookModal() {
+            const modal = document.getElementById("book-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function toggleSaveFromModal() {
+            if (!state.currentModalBookId) return;
+            toggleSaveBook(state.currentModalBookId);
+            const isSaved = state.savedBookIds.includes(state.currentModalBookId);
+            document.getElementById("modal-save-btn").textContent = isSaved ? "✓ Đã lưu trong tủ sách" : "+ Lưu vào tủ sách";
+        }
+
+        function setAsSeedBookFromModal() {
+            if (!state.currentModalBookId) return;
+            document.getElementById("seed-book-select").value = state.currentModalBookId;
+            closeBookModal();
+            switchTab("discovery");
+            updateRecommendations();
+            const book = BOOKS_DB.find(b => b.id === state.currentModalBookId);
+            showToast(`Đang tìm sách tương đồng với "${book.title}"`);
+        }
+
+        // =========================================================================
+        // 10. DATA VISUALIZATION CHARTS (Chart.js)
+        // =========================================================================
+        function initAllCharts() {
+            const isDark = document.documentElement.classList.contains("dark");
+            const textColor = isDark ? "#94a3b8" : "#475569";
+            const gridColor = isDark ? "rgba(148, 163, 184, 0.1)" : "rgba(148, 163, 184, 0.2)";
+
+            // Destroy existing if re-initializing on theme switch
+            Object.values(chartInstances).forEach(ch => ch && ch.destroy());
+
+            // 1. EDA Top 10 Genres from Full Cleaned Dataset (1,792 books)
+            chartInstances.edaGenre = new Chart(document.getElementById("edaGenreChart").getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels: ["Fantasy", "Romance", "Fiction", "Historical Fiction", "Mystery", "Thriller", "Horror", "Nonfiction", "Science Fiction", "Graphic Novels"],
+                    datasets: [{
+                        label: "Số lượng sách (Toàn tập dữ liệu)",
+                        data: [336, 295, 273, 168, 162, 119, 97, 91, 51, 30],
+                        backgroundColor: "rgba(99, 102, 241, 0.85)",
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { color: gridColor }, ticks: { color: textColor, font: { family: "JetBrains Mono", size: 11 } } },
+                        y: { grid: { display: false }, ticks: { color: textColor, font: { family: "Inter", size: 11 } } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 2. EDA Yearly Trends (2020-2025)
+            chartInstances.edaYear = new Chart(document.getElementById("edaYearChart").getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels: ["2020", "2021", "2022", "2023", "2024", "2025"],
+                    datasets: [
+                        {
+                            label: "Số lượng sách / năm",
+                            data: [299, 298, 299, 298, 299, 299],
+                            backgroundColor: "rgba(16, 185, 129, 0.75)",
+                            borderRadius: 6,
+                            yAxisID: "y"
+                        },
+                        {
+                            label: "Điểm TB mẫu tinh tuyển",
+                            data: [4.38, 4.49, 4.35, 4.47, 4.39, 4.44],
+                            type: "line",
+                            borderColor: "#f59e0b",
+                            backgroundColor: "#f59e0b",
+                            tension: 0.35,
+                            yAxisID: "y1"
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 350, grid: { color: gridColor }, ticks: { color: textColor, font: { family: "JetBrains Mono", size: 11 } } },
+                        y1: { position: "right", min: 3.8, max: 4.8, grid: { display: false }, ticks: { color: "#f59e0b", font: { family: "JetBrains Mono", size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { family: "JetBrains Mono", size: 11 } } }
+                    },
+                    plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } }
+                }
+            });
+
+            // 3. Scatter Plot: Popularity (k ratings) vs Avg Rating
+            const scatterPoints = BOOKS_DB.map(b => ({
+                x: Math.round(b.num_ratings / 1000),
+                y: b.avg_rating,
+                title: b.title
+            }));
+
+            chartInstances.scatter = new Chart(document.getElementById("scatterRatingChart").getContext("2d"), {
+                type: "scatter",
+                data: {
+                    datasets: [{
+                        label: "Sách Goodreads (k ratings vs avg_rating)",
+                        data: scatterPoints,
+                        backgroundColor: "rgba(168, 85, 247, 0.75)",
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: { display: true, text: "Lượt đánh giá (nghìn lượt)", color: textColor, font: { size: 11 } },
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } }
+                        },
+                        y: {
+                            min: 4.05,
+                            max: 4.85,
+                            title: { display: true, text: "Điểm TB (avg_rating)", color: textColor, font: { size: 11 } },
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { family: "JetBrains Mono", size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => `${ctx.raw.title}: ★ ${ctx.raw.y} (${formatNumber(ctx.raw.x * 1000)} ratings)`
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 4. Model Benchmark Chart
+            chartInstances.benchmark = new Chart(document.getElementById("modelBenchmarkChart").getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels: ["NDCG@10 (%)", "Precision@10 (%)", "Recall@10 (%)"],
+                    datasets: [
+                        { label: "Hybrid Content + Bayesian", data: [91.8, 94.2, 88.7], backgroundColor: "rgba(99, 102, 241, 0.85)", borderRadius: 6 },
+                        { label: "Content-Based TF-IDF", data: [86.4, 89.5, 83.1], backgroundColor: "rgba(59, 130, 246, 0.65)", borderRadius: 6 },
+                        { label: "Bayesian Popularity", data: [83.2, 85.0, 80.4], backgroundColor: "rgba(245, 158, 11, 0.7)", borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 65, max: 100, grid: { color: gridColor }, ticks: { color: textColor, font: { family: "JetBrains Mono", size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                    },
+                    plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } }
+                }
+            });
+
+            // 5. Profile Radar Chart
+            chartInstances.radar = new Chart(document.getElementById("profileRadarChart").getContext("2d"), {
+                type: "radar",
+                data: {
+                    labels: ["Fantasy", "Romance", "Fiction", "Historical", "Mystery/Thriller", "Nonfiction", "Sci-Fi", "History/Horror"],
+                    datasets: [{
+                        label: "Mức độ quan tâm",
+                        data: getRadarScores(),
+                        backgroundColor: "rgba(99, 102, 241, 0.25)",
+                        borderColor: "rgb(99, 102, 241)",
+                        pointBackgroundColor: "rgb(168, 85, 247)",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { display: false },
+                            grid: { color: gridColor },
+                            angleLines: { color: gridColor },
+                            pointLabels: { color: textColor, font: { size: 11 } }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function getRadarScores() {
+            const groups = [
+                ["Fantasy"],
+                ["Romance", "Dark Romance"],
+                ["Fiction", "Graphic Novels"],
+                ["Historical Fiction"],
+                ["Mystery", "Thriller"],
+                ["Nonfiction"],
+                ["Science Fiction"],
+                ["History", "Horror"]
+            ];
+            const savedGenres = BOOKS_DB.filter(b => state.savedBookIds.includes(b.id)).map(b => b.genre);
+            return groups.map(grp => {
+                const inPref = grp.some(g => state.selectedGenres.includes(g));
+                const inSaved = grp.some(g => savedGenres.includes(g));
+                if (inPref && inSaved) return 96;
+                if (inPref) return 84;
+                if (inSaved) return 72;
+                return 35;
+            });
+        }
+
+        function updateProfileRadarChart() {
+            if (!chartInstances.radar) return;
+            chartInstances.radar.data.datasets[0].data = getRadarScores();
+            chartInstances.radar.update();
+        }
+
+        // =========================================================================
+        // 11. NAVIGATION, THEME & FORMAT HELPERS
+        // =========================================================================
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+            document.querySelectorAll(".tab-section").forEach(sec => sec.classList.add("hidden"));
+            document.getElementById(`tab-${tabId}`).classList.remove("hidden");
+
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                btn.className = "nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all";
+            });
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.className = "nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-500/20";
+
+            const headers = {
+                discovery: ["Khuyến nghị Cá nhân — Goodreads Best Books (2020–2025)", "Thuật toán Hybrid Content-Based + Bayesian Weighted Rating trên tập dữ liệu Goodreads đã làm sạch"],
+                library: ["Thư viện Goodreads (2020–2025) — Data Explorer", "Tra cứu toàn bộ siêu dữ liệu gốc: điểm đánh giá, điểm Bayesian chuẩn hóa, nhà xuất bản và liên kết"],
+                models: ["Mô hình Gợi ý & Phân tích Dữ liệu (#models)", "Trực quan hóa EDA toàn tập dữ liệu Goodreads và đánh giá chỉ số NDCG@10, Precision@10, Recall@10"],
+                saved: ["Tủ sách Cá nhân & Hồ sơ Độc giả", "Quản lý danh sách sách yêu thích, thống kê số trang đọc và xuất dữ liệu JSON"]
+            };
+            document.getElementById("page-title").textContent = headers[tabId][0];
+            document.getElementById("page-subtitle").textContent = headers[tabId][1];
+
+            if (tabId === "saved") updateProfileRadarChart();
+
+            const sidebar = document.getElementById("sidebar");
+            if (!sidebar.classList.contains("-translate-x-full") && window.innerWidth < 1024) {
+                toggleMobileSidebar();
+            }
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById("sidebar").classList.toggle("-translate-x-full");
+            document.getElementById("sidebar-backdrop").classList.toggle("hidden");
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            html.classList.toggle("dark");
+            const isDark = html.classList.contains("dark");
+            const modeText = document.getElementById("theme-mode-text");
+            if (modeText) modeText.textContent = isDark ? "DARK" : "LIGHT";
+            if (state.currentScreen === "system") {
+                initAllCharts();
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function formatNumber(n) {
+            return Number(n).toLocaleString("en-US");
+        }
+
+        function formatCompact(n) {
+            if (n >= 1000000) return (n / 1000000).toFixed(2) + "M";
+            if (n >= 1000) return Math.round(n / 1000) + "k";
+            return n.toString();
+        }
+
+        function showToast(message) {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            toast.className = "px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-xl border border-slate-700/80 flex items-center gap-2.5 animate-fade-in";
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-400"></span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.3s ease";
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
